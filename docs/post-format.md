@@ -83,9 +83,16 @@ channel: llm
 tags: [Transformer, Attention, Machine translation]
 cover: cover.png
 images:
+  - src: cover.png
+    from: https://arxiv.org/pdf/1706.03762
+    license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
   - src: figs/architecture.png
+    from: https://arxiv.org/pdf/1706.03762
+    license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
     caption: "Overview: encoder on the left, decoder on the right"
   - src: figs/attention.png
+    from: https://arxiv.org/pdf/1706.03762
+    license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 highlights:
   - No recurrence and no convolution
   - 28.4 BLEU on WMT14 English to German
@@ -129,7 +136,7 @@ The body starts here.
 | `channel` | No | String | One of the values below. Defaults to `other` |
 | `tags` | No | List of strings | At most 8, without `#`. **The first is the main tag**: the feed keeps posts with the same main tag apart, so make it specific and avoid broad words such as "Deep learning" |
 | `cover` | No | Image path | Card cover. Defaults to the first of `images`; with neither, the site makes a text cover |
-| `images` | No | List of `{src, caption?, from?, license?, width?, height?}` | Gallery in the detail view, at most 18. `from` is the page the image was taken from and `license` its licence address; both are linked under the image. The cover is added in front if it is not listed |
+| `images` | No | List of `{src, from, caption?, license?, width?, height?}` | Gallery in the detail view, at most 18. `from` is the page or PDF the image was taken from and `license` its licence address; both are linked under the image. The cover is added in front if it is not listed |
 | `highlights` | No | List of strings | At most 5, each up to 120 characters. The first becomes the text cover when there is no image, so keep it short |
 | `placeholder` | No | Boolean | `true` marks sample or unchecked content, which the site labels clearly |
 | `draft` | No | Boolean | `true` means validated but not published |
@@ -147,7 +154,7 @@ The body starts here.
 | `published` | Recommended | Date the first version was made public, `YYYY-MM-DD`. The today, this week and this month filters and freshness go by it. Without it the validator warns and `date` is used |
 | `updated` | No | Date of the latest version, `YYYY-MM-DD` |
 | `version` | No | Latest version as an integer, such as `7` for arXiv `v7` |
-| `license` | No | Address of the original's licence, such as `https://creativecommons.org/licenses/by/4.0/`. Required when the folder stores images copied from it |
+| `license` | No | Address of the original's licence, such as `https://creativecommons.org/licenses/by/4.0/`. |
 | `aliases` | No | Slugs of the same work on other platforms, such as `openreview-AbC123`, or its earlier slug. Used for duplicate checks and links. Must not clash with another post's slug or alias |
 
 `paper` fields:
@@ -174,13 +181,12 @@ Unknown fields are ignored, so the engine can add its own.
 
 ## Images and assets
 
-- **Use the original's own images**: figures, tables or page screenshots from the paper or blog. Do not draw illustrations. If no original image can be used, leave images out and the site makes a text cover.
-- `cover`, `images[].src` and body images accept a local path relative to `index.md` or an `https://` address. A post can mix both.
+- **Use the original's own images**: figures and tables taken from the paper or blog, or screenshots of its PDF or page. Do not draw illustrations. Until there is an original image, leave images out and the site makes a text cover.
+- **Save every image as our own file.** `cover`, `images[].src` and body images are paths relative to `index.md`. A link to an image on another site, such as arXiv, is an error.
 - A relative path does not have to exist in git. When images are in object storage the md stays the same, and the site reads `<image address>/<slug>/<relative path>`. The image address is set at deployment. The site cannot measure those images, so give `width` and `height` in `images`.
 - Local paths must not start with `/` or leave the folder with `..`.
-- **Licence**: store an image only when its licence allows redistribution, and fill in `source.license`. If it does not, or it is unclear, do not copy it: use the image's `https://` address on the original site as `src`, with `from` and `license`. A screenshot has the same licence as the page it shows.
-- The authors' official code repository sometimes carries the same figure under an open licence. An image taken from there needs `from` and `license` on its `images` item, and the licence text saved in the post folder as `LICENSE.figures.txt` when the licence asks for its notice to be kept, as MIT and BSD do.
-- Remote images can disappear or refuse to load on other sites. The site then falls back to a text cover or hides the image. arXiv figures come from `https://arxiv.org/html/<id>v<n>/...`; use an address read from that page, never a guessed one.
+- **Record the source and licence of every image**: `from` is the page or PDF it was taken from, and `license` its licence address when known. List the cover in `images` too, so it has both. A screenshot has the same licence as the page it shows.
+- The authors' official code repository sometimes carries the same figure under an open licence. When that licence asks for its notice to be kept, as MIT and BSD do, save the licence text in the post folder as `LICENSE.figures.txt`.
 - Supported formats: `png jpg jpeg webp gif avif svg`. Each file can be up to 5 MB; keep the long side under 2000px.
 - On cards, tall covers are cropped to 4:3. Wide covers are shown whole on white, in a box up to twice as wide as it is tall. Prefer the least wide of the main figures as the cover.
 

@@ -17,7 +17,6 @@ const MAX_ASSET = 5 * 1024 * 1024;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim() !== '';
-export const isRemote = (src) => /^https:\/\//i.test(src);
 
 export function isHttp(v) {
   if (!isStr(v)) return false;
@@ -142,7 +141,7 @@ function checkMedia(d, body, ctx, err) {
       d.images.forEach((im, i) => {
         images.push([`images[${i}].src`, im.src]);
         optional(im, `images[${i}].`, 'caption', isStr, 'must be a string');
-        optional(im, `images[${i}].`, 'from', isHttp, 'must be an http(s) link');
+        if (!isHttp(im.from)) err(`images[${i}].from must be the http(s) address of the page or PDF the image was taken from`);
         optional(im, `images[${i}].`, 'license', isHttp, 'must be a licence URL');
         for (const k of ['width', 'height']) optional(im, `images[${i}].`, k, (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
       });
@@ -156,8 +155,8 @@ function checkMedia(d, body, ctx, err) {
 
 function checkImage(src, { dir, remoteMedia }) {
   if (!isStr(src)) return 'must be an image path';
-  if (isRemote(src)) return isHttp(src) ? null : `invalid link ${src}`;
-  if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} is not a relative path or an https link`;
+  if (/^(https?:)?\/\//i.test(src)) return `${src} is on another site; save the image in the post folder`;
+  if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} is not a relative path`;
   if (!IMAGE.test(src)) return `${src} is not a supported image format`;
   if (path.posix.normalize(src).startsWith('..')) return `${src} points outside the folder`;
   if (remoteMedia) return null;

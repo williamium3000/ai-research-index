@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { imageSize } from 'image-size';
-import { bodyImages, isRemote, loadPosts, loadSignals, printProblems } from './lib/posts.mjs';
+import { bodyImages, loadPosts, loadSignals, printProblems } from './lib/posts.mjs';
 
 const root = process.env.POSTS_DIR || '.posts';
 const out = process.env.INDEX_OUT || 'public';
@@ -37,7 +37,7 @@ function write(rel, value) {
 }
 
 function sizeOf(p, src) {
-  if (isRemote(src) || mediaBase) return {};
+  if (mediaBase) return {};
   try {
     const { width, height, orientation } = imageSize(fs.readFileSync(path.join(p.dir, src)));
     return orientation >= 5 ? { width: height, height: width } : { width, height };
@@ -115,7 +115,7 @@ for (const day of days) {
       for (const alias of s.aliases ?? []) if (alias.toLowerCase() !== p.slug.toLowerCase()) write(`content/${alias}.json`, { alias: p.slug });
     }
     if (!mediaBase) {
-      const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...bodyImages(body)]).filter((x) => x && !isRemote(x)).map((x) => path.posix.normalize(x)));
+      const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...bodyImages(body)]).map((x) => path.posix.normalize(x)));
       for (const src of used) {
         const to = path.join(out, 'content', p.slug, src);
         fs.mkdirSync(path.dirname(to), { recursive: true });

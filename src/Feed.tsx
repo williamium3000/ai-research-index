@@ -12,7 +12,7 @@ const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >
 export function coverRatio(card: Card, lang: Lang): number {
   const { cover } = cardText(card, lang);
   if (!cover) return [4 / 3, 5 / 4, 1][hash(card.slug) % 3];
-  if (!cover.width || !cover.height) return 1; // shown on another site, so its size is unknown
+  if (!cover.width || !cover.height) return 1; // in object storage without a size in the post
   return Math.min(4 / 3, Math.max(1 / 2, cover.height / cover.width));
 }
 export const postHref = (slug: string) => `?p=${encodeURIComponent(slug)}`;

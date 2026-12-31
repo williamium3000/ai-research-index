@@ -98,11 +98,21 @@ test('duplicate slugs and aliases are errors', () => {
   assert.match(messages({ [MD]: fm(), 'posts/arxiv-9999.00001/index.md': other }), /duplicate/);
 });
 
-test('images can name where they came from and their licence', () => {
-  const at = (extra: string) => messages({ [MD]: fm(`images: [{src: "https://example.com/a.png", ${extra}}]`) });
-  assert.equal(at('from: "https://example.com/repo", license: "https://example.com/licence"'), '');
-  assert.match(at('from: repo'), /from must be/);
-  assert.match(at('license: MIT'), /license must be/);
+test('images must say where they came from', () => {
+  const at = (extra: string) => messages({ [MD]: fm(`images: [{src: a.png${extra}}]`), [`${DIR}/a.png`]: 'x' });
+  assert.equal(at(', from: "https://example.com/paper.pdf", license: "https://example.com/licence"'), '');
+  assert.match(at(''), /from must be/);
+  assert.match(at(', from: paper'), /from must be/);
+  assert.match(at(', from: "https://example.com", license: MIT'), /license must be/);
+});
+
+test('rejects images on other sites', () => {
+  const url = 'https://example.com/a.png';
+  for (const opts of [{}, { remoteMedia: true }]) {
+    assert.match(messages({ [MD]: fm(`cover: "${url}"`) }, opts), /on another site/);
+    assert.match(messages({ [MD]: fm(`images: [{src: "${url}", from: "https://example.com"}]`) }, opts), /on another site/);
+    assert.match(messages({ [MD]: `${fm()}\n![a](${url})\n` }, opts), /on another site/);
+  }
 });
 
 test('skips file checks when images are in object storage', () => {

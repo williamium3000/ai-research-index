@@ -115,6 +115,5 @@ export function loadPost(slug: string, lang: Lang): Promise<Post> {
 }
 
 export function mediaUrl(src: string, slug: string): string {
-  if (/^https:\/\//i.test(src)) return src;
   return `${bases.media}/${encodeURIComponent(slug)}/${src.split('/').map(encodeURIComponent).join('/')}`;
 }
