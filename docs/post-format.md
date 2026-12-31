@@ -11,26 +11,28 @@ All posts are on the **`posts` branch** of `ai-research-index`. It shares no his
 ```
 posts/
   2026-12/31/                     # publish date YYYY-MM/DD: the first 10 characters of date
-    arxiv-2412.01234/             # form A: a folder, whose name is the slug
-      index.md                    #   always called index.md
+    arxiv-2412.01234/             # one folder per post; its name is the slug, the post's unique id
+      index.md                    #   English, required
+      index.zh.md                 #   Chinese translation, optional
       cover.png                   #   assets can have any name and sit in subfolders
       figs/method.svg
-    arxiv-2412.05678.md           # form B: a single md, whose name without .md is the slug
-    arxiv-2412.05678.zh.md        #   its Chinese translation; in a folder this is index.zh.md
+    arxiv-2412.05678/             # a post without images is still a folder
+      index.md
+      index.zh.md
 signals/
   2026-12/31.json                 # optional: ranking data for that day, see "Ranking data"
 ```
 
-- Use a folder when there are local images and a single md when there are none. The content rules are the same.
+- Every post is a folder, with or without images. A loose md file is an error.
 - Folders do not say what type a post is. That is only in the `type` field, so the two can never disagree.
-- The **slug** is `<platform>-<id on that platform>`; see "Content types". Allowed characters are `A-Z a-z 0-9 . _ -`, starting with a letter or digit.
+- The **slug** is the post's unique id: `<platform>-<id on that platform>`; see "Content types". Allowed characters are `A-Z a-z 0-9 . _ -`, starting with a letter or digit.
 - A `/` in the id becomes `--` in the slug, while `source.id` keeps the original. The old arXiv id `cs/0112017` has the slug `arxiv-cs--0112017`.
 - Slugs are unique across `posts/`, ignoring case. The address is `/?p=<date>/<slug>`, for example `/?p=2026-12-31/arxiv-1706.03762`. Do not change the date after publishing, or old links break. To check whether something is already indexed, look at slugs, then `source.aliases`, then `source.url`.
 - arXiv slugs and `source.id` have no version (`v2`). To update a write-up, edit the same file.
 
 ## Languages
 
-The English file (`index.md` or `<slug>.md`) is required and holds all the metadata. A translation sits next to it with the language before `.md`: `index.zh.md` or `<slug>.zh.md`. Supported translations: `zh`.
+The English file, `index.md`, is required and holds all the metadata. A translation sits next to it with the language before `.md`: `index.zh.md`. Supported translations: `zh`.
 
 A translation's frontmatter holds only text and images. Any other field is an error, so facts such as dates and links exist once:
 
@@ -166,7 +168,7 @@ Unknown fields are ignored, so the engine can add its own.
 
 ## Images and assets
 
-- `cover`, `images[].src` and body images accept a local path relative to `index.md` or an `https://` address. A folder can mix both; a single md can use only remote images.
+- `cover`, `images[].src` and body images accept a local path relative to `index.md` or an `https://` address. A post can mix both.
 - A relative path does not have to exist in git. When images are in object storage the md stays the same, and the site reads `<image address>/<YYYY-MM-DD>/<slug>/<relative path>`. The image address is set at deployment. The site cannot measure those images, so give `width` and `height` in `images`.
 - Local paths must not start with `/` or leave the folder with `..`.
 - **Images from the original**: store them only when the licence allows redistribution, and fill in `source.license`. If it does not, or it is unclear, do not copy them. Images you drew yourself are not affected.

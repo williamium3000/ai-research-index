@@ -34,7 +34,7 @@ function write(rel, value) {
 }
 
 function sizeOf(p, src) {
-  if (!p.dir || isRemote(src) || mediaBase) return {};
+  if (isRemote(src) || mediaBase) return {};
   try {
     const { width, height, orientation } = imageSize(fs.readFileSync(path.join(p.dir, src)));
     return orientation >= 5 ? { width: height, height: width } : { width, height };
@@ -108,7 +108,7 @@ for (const day of days) {
     if (!contentBase || process.env.EMIT_CONTENT) {
       for (const [suffix, { cover, ...fields }, d2, body] of versions) write(`content/${day}/${p.slug}${suffix}.json`, { ...fields, images: gallery(d2, p), body });
     }
-    if (p.dir && !mediaBase) {
+    if (!mediaBase) {
       const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...bodyImages(body)]).filter((x) => x && !isRemote(x)).map((x) => path.posix.normalize(x)));
       for (const src of used) {
         const to = path.join(out, 'content', day, p.slug, src);

@@ -49,7 +49,7 @@ export function bodyImages(body) {
   return [...text.matchAll(/!\[[^\]]*\]\(\s*<?([^\s)>]+)>?[^)]*\)/g)].map((m) => m[1]);
 }
 
-/** Validates one post. ctx: { slug, day, dir (null for a single md), remoteMedia } */
+/** Validates one post. ctx: { slug, day, dir, remoteMedia } */
 export function checkPost(d, body, ctx) {
   const errors = [];
   const warnings = [];
@@ -154,7 +154,6 @@ function checkImage(src, { dir, remoteMedia }) {
   if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} is not a relative path or an https link`;
   if (!IMAGE.test(src)) return `${src} is not a supported image format`;
   if (path.posix.normalize(src).startsWith('..')) return `${src} points outside the folder`;
-  if (!dir) return `a single md cannot use the local image ${src}; use a folder`;
   if (remoteMedia) return null;
   const file = path.join(dir, src);
   if (!fs.existsSync(file)) return `${src} not found`;
@@ -190,22 +189,16 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
       for (const entry of dirs(ddir)) {
         if (entry.name.startsWith('.')) continue;
         const full = path.join(ddir, entry.name);
-        const folder = entry.isDirectory();
-        const file = folder ? path.join(full, 'index.md') : full;
-        if (!folder && !(entry.isFile() && entry.name.endsWith('.md'))) {
-          report(full, 'error', 'expected a folder or an .md file');
+        if (!entry.isDirectory()) {
+          report(full, 'error', 'every post must be a folder with an index.md');
           continue;
         }
-        const slug = folder ? entry.name : entry.name.slice(0, -3);
-        const suffix = TRANSLATIONS.find((l) => !folder && slug.endsWith(`.${l}`));
-        if (suffix) {
-          if (!fs.existsSync(path.join(ddir, `${slug.slice(0, -suffix.length - 1)}.md`))) report(full, 'error', 'translation without an English file');
-          continue;
-        }
+        const slug = entry.name;
+        const file = path.join(full, 'index.md');
         try {
           if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('the folder has no index.md');
           const { data, body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
-          const ctx = { slug, day: `${month.name}-${dd.name}`, dir: folder ? full : null, remoteMedia };
+          const ctx = { slug, day: `${month.name}-${dd.name}`, dir: full, remoteMedia };
           const { errors, warnings, skip } = checkPost(data, body, ctx);
           errors.forEach((m) => report(file, 'error', m));
           warnings.forEach((m) => report(file, 'warning', m));
@@ -234,7 +227,7 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
   return { posts: unique, problems };
 }
 
-/** index.zh.md next to index.md, or <slug>.zh.md next to <slug>.md. A bad translation is dropped; the English post stays. */
+/** index.zh.md next to index.md. A bad translation is dropped; the English post stays. */
 function loadTranslations(file, base, ctx, report) {
   const out = {};
   for (const lang of TRANSLATIONS) {

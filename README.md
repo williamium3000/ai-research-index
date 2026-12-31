@@ -9,7 +9,7 @@ Recommendations run entirely in the browser. Likes, saves and interests stay on 
 | Branch | Contents |
 | --- | --- |
 | `main` | Site code (React + Vite) |
-| `posts` | The post database: each write-up is one md file or one folder |
+| `posts` | The post database: one folder per write-up |
 
 See [docs/post-format.md](docs/post-format.md) for how to write a post. The site has an English and a Chinese version. Chinese appears only in translations: `src/locales/zh.json` for the interface and `*.zh.md` files for posts. Everything else is in English.
 

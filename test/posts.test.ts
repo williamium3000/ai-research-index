@@ -30,13 +30,13 @@ function repo(files: Record<string, string>) {
   }
   return root;
 }
-const MD = 'posts/2026-12/31/arxiv-2412.01230.md';
+const DIR = 'posts/2026-12/31/arxiv-2412.01230';
+const MD = `${DIR}/index.md`;
 const messages = (files: Record<string, string>, opts = {}) => loadPosts(repo(files), opts).problems.map((p) => p.message).join('\n');
 
-test('reads a valid md and a valid folder', () => {
-  const img = 'posts/2026-12/31/arxiv-2412.01230/a.png';
+test('reads a post folder with and without images', () => {
   assert.equal(loadPosts(repo({ [MD]: fm() })).posts.length, 1);
-  const r = loadPosts(repo({ 'posts/2026-12/31/arxiv-2412.01230/index.md': fm('cover: a.png'), [img]: 'x' }));
+  const r = loadPosts(repo({ [MD]: fm('cover: a.png'), [`${DIR}/a.png`]: 'x' }));
   assert.deepEqual(r.problems, []);
   assert.equal(r.posts[0].day, '2026-12-31');
 });
@@ -48,7 +48,7 @@ test('rejects common mistakes', () => {
     [fm().replace('2026-12-31T', '2026-12-30T'), /but the file is under/],
     [fm().replace('2026-12-31T', '2026-02-31T'), /date must be/],
     [fm('cover: ../x.png'), /outside the folder/],
-    [fm('cover: a.png'), /single md cannot use the local image/],
+    [fm('cover: a.png'), /not found/],
     [fm('cover: "javascript:alert(1)//.png"'), /is not a relative path/],
     [fm('', '  license: javascript:alert(1)'), /licence URL/],
     [fm().replace('https://arxiv.org/abs/2412.01230', 'javascript:alert(1)'), /source.url/],
@@ -62,19 +62,25 @@ test('rejects common mistakes', () => {
   }
 });
 
+test('rejects a single md that is not in a folder', () => {
+  const r = loadPosts(repo({ [MD]: fm(), [`${DIR}.md`]: fm() }));
+  assert.equal(r.posts.length, 1);
+  assert.match(r.problems[0].message, /must be a folder/);
+});
+
 test('one bad post does not affect the others', () => {
-  const r = loadPosts(repo({ [MD]: fm(), 'posts/2026-12/31/arxiv-1.md': 'bad' }));
+  const r = loadPosts(repo({ [MD]: fm(), 'posts/2026-12/31/arxiv-1/index.md': 'bad' }));
   assert.equal(r.posts.length, 1);
   assert.equal(r.problems.length, 1);
 });
 
 test('duplicate slugs and aliases are errors', () => {
   const other = fm('', '  aliases: [arxiv-2412.01230]').replace('id: "2412.01230"', 'id: "9999.00001"');
-  assert.match(messages({ [MD]: fm(), 'posts/2026-12/31/arxiv-9999.00001.md': other }), /duplicate/);
+  assert.match(messages({ [MD]: fm(), 'posts/2026-12/31/arxiv-9999.00001/index.md': other }), /duplicate/);
 });
 
 test('skips file checks when images are in object storage', () => {
-  const files = { 'posts/2026-12/31/arxiv-2412.01230/index.md': fm('cover: a.png') };
+  const files = { [MD]: fm('cover: a.png') };
   assert.match(messages(files), /not found/);
   assert.equal(messages(files, { remoteMedia: true }), '');
 });
@@ -89,7 +95,7 @@ test('reads translations and keeps English when one is bad', () => {
   assert.equal(bad.posts.length, 1);
   assert.equal(bad.posts[0].translations.zh, undefined);
   assert.match(bad.problems.map((p) => p.message).join('\n'), /belongs in the English file/);
-  assert.match(messages({ [file]: zh }), /without an English file/);
+  assert.match(messages({ [file]: zh }), /no index.md/);
 });
 
 test('reserved types only warn', () => {
