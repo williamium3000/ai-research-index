@@ -1,4 +1,5 @@
-// Reads the JSON from build-index: ranking data first, cards by day, bodies when opened.
+// Reads the JSON from build-index: ranking data first, cards by shard, bodies when opened.
+// A shard is a public day (YYYY-MM-DD) or, for older papers, a month (YYYY-MM).
 import type { Lang } from './i18n.ts';
 import type { RankItem } from './rec.ts';
 
@@ -37,10 +38,11 @@ export interface Post {
   lang?: string;
   highlights?: string[];
   images: { src: string; caption?: string; from?: string; license?: string; width?: number; height?: number }[];
-  source: { platform: string; id: string; url: string; title: string; authors: string[]; published?: string; license?: string };
+  source: { platform: string; id: string; url: string; title: string; authors: string[]; published?: string; updated?: string; version?: number; license?: string };
   paper?: { venue?: string; affiliations?: string[]; pdf?: string; code?: string; project?: string };
   generator?: { name: string; model?: string };
   body: string;
+  shard: string;
 }
 
 const cache = new Map<string, Promise<unknown>>();
@@ -69,6 +71,7 @@ export async function loadManifest(): Promise<Manifest> {
 
 type Row = [string, string, string, number[], number, number, number, string?];
 const rankCache = new Map<string, RankItem[]>();
+const known = new Map<string, RankItem>();
 
 export async function loadRank(day: string): Promise<RankItem[]> {
   const hit = rankCache.get(day);
@@ -79,7 +82,18 @@ export async function loadRank(day: string): Promise<RankItem[]> {
     vector: vector ? Int8Array.from(atob(vector), (c) => (c.charCodeAt(0) << 24) >> 24) : undefined,
   }));
   rankCache.set(day, list);
+  for (const i of list) known.set(i.slug, i);
   return list;
+}
+
+/** Finds a post by id alone. An alias resolves to the post it belongs to, so the result can have another slug. */
+export async function findItem(slug: string): Promise<RankItem | null> {
+  const hit = known.get(slug);
+  if (hit) return hit;
+  const p = await json<Post | { alias: string }>(`${bases.content}/${encodeURIComponent(slug)}.json`);
+  if ('alias' in p) return p.alias === slug ? null : findItem(p.alias);
+  await loadRank(p.shard);
+  return known.get(slug) ?? null;
 }
 
 const cards = new Map<string, Card>();
@@ -95,12 +109,12 @@ export async function loadCards(days: Iterable<string>): Promise<void> {
 }
 
 /** Loads the reader's language when the post has it, otherwise English. */
-export function loadPost(day: string, slug: string, lang: Lang): Promise<Post> {
+export function loadPost(slug: string, lang: Lang): Promise<Post> {
   const suffix = cards.get(slug)?.i18n?.[lang] ? `.${lang}` : '';
-  return json<Post>(`${bases.content}/${day}/${encodeURIComponent(slug + suffix)}.json`);
+  return json<Post>(`${bases.content}/${encodeURIComponent(slug + suffix)}.json`);
 }
 
-export function mediaUrl(src: string, day: string, slug: string): string {
+export function mediaUrl(src: string, slug: string): string {
   if (/^https:\/\//i.test(src)) return src;
-  return `${bases.media}/${day}/${encodeURIComponent(slug)}/${src.split('/').map(encodeURIComponent).join('/')}`;
+  return `${bases.media}/${encodeURIComponent(slug)}/${src.split('/').map(encodeURIComponent).join('/')}`;
 }

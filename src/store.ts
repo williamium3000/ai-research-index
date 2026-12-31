@@ -62,6 +62,15 @@ export function markOpened(item: RankItem) {
   if (state.opened[item.slug]) return;
   set({ opened: { ...state.opened, [item.slug]: { day: item.day, at: Date.now() } }, profile: teach(item, 'open') });
 }
+/** Moves the reader's marks when a post gets a new id, for example once a paper appears on arXiv. */
+export function renamed(from: string, to: RankItem) {
+  const patch: Partial<State> = {};
+  for (const kind of ['likes', 'saves', 'hidden', 'opened'] as const) {
+    const { [from]: mark, ...rest } = state[kind];
+    if (mark) patch[kind] = { ...rest, [to.slug]: rest[to.slug] ?? { ...mark, day: to.day } };
+  }
+  if (Object.keys(patch).length) set(patch);
+}
 export const markRead = (item: RankItem) => set({ profile: teach(item, 'read') });
 export const markShown = (slugs: string[]) => {
   const shown = { ...state.shown };

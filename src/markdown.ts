@@ -4,7 +4,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { mediaUrl } from './data.ts';
 
-interface Env { day: string; slug: string; figure: boolean }
+interface Env { slug: string; figure: boolean }
 const decode = (s: string) => {
   try {
     return decodeURI(s);
@@ -86,7 +86,7 @@ md.renderer.rules.image = (tokens, i, _opts, e) => {
   const env = e as unknown as Env;
   const src = decode(String(tokens[i].attrGet('src') ?? ''));
   const alt = md.utils.escapeHtml(tokens[i].content);
-  const img = `<img src="${md.utils.escapeHtml(mediaUrl(src, env.day, env.slug))}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`;
+  const img = `<img src="${md.utils.escapeHtml(mediaUrl(src, env.slug))}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`;
   return env.figure ? `<figure>${img}${alt ? `<figcaption>${alt}</figcaption>` : ''}</figure>` : img;
 };
 // An image alone in a paragraph becomes a figure with a caption
@@ -104,4 +104,4 @@ md.renderer.rules.paragraph_close = (tokens, i, opts, env, self) => {
   return figure ? '' : self.renderToken(tokens, i, opts);
 };
 
-export const render = (body: string, day: string, slug: string) => md.render(body, { day, slug, figure: false });
+export const render = (body: string, slug: string) => md.render(body, { slug, figure: false });

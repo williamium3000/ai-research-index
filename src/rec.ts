@@ -4,13 +4,13 @@
 
 export interface RankItem {
   slug: string;
-  day: string;
+  day: string; // the shard it is loaded from, see data.ts
   type: string;
   channel: string;
   tags: string[];
   quality: number;
   heat: number;
-  minute: number; // publish time in Unix minutes
+  minute: number; // midnight UTC of the first public day, in Unix minutes
   vector?: Int8Array;
 }
 
@@ -100,7 +100,7 @@ export interface Scored {
 
 export function score(p: Profile, items: RankItem[], opts: { newest: number; days?: number; shown?: Record<string, number> }): Scored[] {
   const pn = norm(p.vector);
-  const halfLife = (opts.days ?? 30) / 2; // freshness scales with the chosen range
+  const halfLife = Math.min(opts.days ?? 30, 730) / 2; // freshness scales with the chosen range
   return items
     .map((item) => {
       const i = interest(p, item, pn);

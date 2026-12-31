@@ -29,9 +29,11 @@ Other commands: `npm test`, `npm run build`, `npm run validate -- .posts`.
 
 `scripts/build-index.mjs` turns the `posts` branch into JSON, which the site reads in three steps:
 
-1. **Ranking data** (`data/rank/<date>.json`): loaded first, and used to rank every paper in the chosen time range.
-2. **Cards** (`data/cards/<date>.json`): loaded as the reader scrolls.
-3. **Bodies** (`content/<date>/<slug>.json`, or `<slug>.zh.json` in Chinese): loaded when a post is opened.
+1. **Ranking data** (`data/rank/<shard>.json`): loaded first, and used to rank every paper in the chosen time range.
+2. **Cards** (`data/cards/<shard>.json`): loaded as the reader scrolls.
+3. **Bodies** (`content/<slug>.json`, or `<slug>.zh.json` in Chinese): loaded when a post is opened.
+
+A shard is the day papers were first made public, or a month for older papers. Time filters go by that date, not by when a paper was indexed. The "All" range loads the ranking data of every shard.
 
 The recommender is in [`src/rec.ts`](src/rec.ts):
 
@@ -47,8 +49,8 @@ GitHub Pages sites are limited to 1 GB. As content grows, images and bodies can 
 
 | Variable | Effect |
 | --- | --- |
-| `MEDIA_BASE` | Image address. The site reads `<MEDIA_BASE>/<date>/<slug>/<relative path>`, and images are no longer bundled |
-| `CONTENT_BASE` | Body address. The site reads `<CONTENT_BASE>/<date>/<slug>.json` and `<slug>.zh.json`. Generate the files to upload with `EMIT_CONTENT=1 INDEX_OUT=<directory> npm run index` |
+| `MEDIA_BASE` | Image address. The site reads `<MEDIA_BASE>/<slug>/<relative path>`, and images are no longer bundled |
+| `CONTENT_BASE` | Body address. The site reads `<CONTENT_BASE>/<slug>.json` and `<slug>.zh.json`. Generate the files to upload with `EMIT_CONTENT=1 INDEX_OUT=<directory> npm run index` |
 
 Both must be `https` addresses that allow cross-origin reads. When unset, everything is published with the site.
 

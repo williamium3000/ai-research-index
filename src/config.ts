@@ -8,5 +8,6 @@ export const RANGES = [
   { id: 'day', days: 1 },
   { id: 'week', days: 7 },
   { id: 'month', days: 30 },
+  { id: 'all', days: Infinity },
 ] as const;
 export type RangeId = (typeof RANGES)[number]['id'];

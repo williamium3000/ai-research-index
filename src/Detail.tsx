@@ -25,7 +25,7 @@ function Gallery({ post, item, onAllBroken }: { post: Post; item: RankItem; onAl
       <div className="track" ref={track} tabIndex={images.length > 1 ? 0 : undefined} role="group" aria-label={t('figures')} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
         {images.map((im) => (
           <figure key={im.src}>
-            <img src={mediaUrl(im.src, item.day, item.slug)} width={im.width} height={im.height} alt={im.caption ?? ''} referrerPolicy="no-referrer" onError={() => setBroken((b) => [...b, im.src])} />
+            <img src={mediaUrl(im.src, item.slug)} width={im.width} height={im.height} alt={im.caption ?? ''} referrerPolicy="no-referrer" onError={() => setBroken((b) => [...b, im.src])} />
           </figure>
         ))}
       </div>
@@ -65,7 +65,7 @@ function Similar({ item, pool, onOpen }: { item: RankItem; pool: RankItem[]; onO
           const c = cardOf(i.slug)!;
           return (
             <li key={i.slug}>
-              <a href={postHref(i.day, i.slug)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(i); }}>
+              <a href={postHref(i.slug)} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(i); }}>
                 <strong>{cardText(c, lang).title}</strong>
                 <span>{c.source}</span>
               </a>
@@ -118,11 +118,11 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
     setFailed(false);
     setNoImages(false);
     // The card says which languages the post has.
-    Promise.all([loadCards([day]).then(() => loadPost(day, slug, lang)), import('./markdown.ts')]).then(
+    Promise.all([loadCards([day]).then(() => loadPost(slug, lang)), import('./markdown.ts')]).then(
       ([p, m]) => {
         if (!live) return;
         setPost(p);
-        setHtml(m.render(p.body, day, slug));
+        setHtml(m.render(p.body, slug));
         document.title = `${p.title} · ${SITE}`;
       },
       () => live && (setPost(null), setFailed(true)),
@@ -148,7 +148,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
   }, [item]);
 
   const share = async () => {
-    const url = new URL(postHref(day, slug) + (lang === 'en' ? '' : `&lang=${lang}`), location.href).href;
+    const url = new URL(postHref(slug) + (lang === 'en' ? '' : `&lang=${lang}`), location.href).href;
     try {
       if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: post?.title, url });
       else {
@@ -166,7 +166,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
   };
 
   const s = post?.source;
-  const report = `${REPO}/issues/new?title=${encodeURIComponent(`Error in post: ${post?.title ?? slug}`)}&body=${encodeURIComponent(`Post: ${day}/${slug}\nSource: ${s?.url ?? ''}\n\nWhat is wrong:\n`)}`;
+  const report = `${REPO}/issues/new?title=${encodeURIComponent(`Error in post: ${post?.title ?? slug}`)}&body=${encodeURIComponent(`Post: ${slug}\nSource: ${s?.url ?? ''}\n\nWhat is wrong:\n`)}`;
   const links = post
     ? ([[t('paper'), s!.url], ['PDF', post.paper?.pdf], [t('code'), post.paper?.code], [t('project'), post.paper?.project]] as const).filter(([, u]) => http(u))
     : [];
@@ -194,7 +194,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
                 <p className="original" lang="en">{s.title}</p>
                 <p className="authors">{s.authors.length > 6 ? t('moreAuthors', { names: s.authors.slice(0, 6).join(t('listJoin')), n: s.authors.length - 6, total: s.authors.length }) : s.authors.join(t('listJoin'))}</p>
                 <p className="facts">
-                  {[post.paper?.venue, post.paper?.affiliations?.slice(0, 3).join(t('listJoin')), s.published && t('published', { date: s.published })].filter(Boolean).join(' · ')}
+                  {[post.paper?.venue, post.paper?.affiliations?.slice(0, 3).join(t('listJoin')), s.published && t('published', { date: s.published }), s.updated && s.updated !== s.published && t('updated', { date: s.updated }) + (s.version ? ` (v${s.version})` : '')].filter(Boolean).join(' · ')}
                 </p>
                 <nav className="links" aria-label={t('links')}>
                   {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}

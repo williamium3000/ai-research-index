@@ -1,10 +1,13 @@
 // Turns the posts branch into the JSON the site reads:
-//   data/manifest.json           which days exist and how many posts each has
-//   data/rank/<day>.json         ranking data; small, loaded first
-//   data/cards/<day>.json        card data
-//   content/<day>/<slug>.json    post in English, loaded when opened
-//   content/<day>/<slug>.zh.json the same post translated, when it exists
-//   content/<day>/<slug>/...     local images
+//   data/manifest.json       which shards exist and how many posts each has
+//   data/rank/<shard>.json   ranking data; small, loaded first
+//   data/cards/<shard>.json  card data
+//   content/<slug>.json      post in English, loaded when opened
+//   content/<slug>.zh.json   the same post translated, when it exists
+//   content/<alias>.json     { alias: <slug> }, so links to an alias open the post
+//   content/<slug>/...       local images
+// A shard is one public day (YYYY-MM-DD) for the newest days and one month (YYYY-MM) before that,
+// so indexing old papers does not create a file for every day in history.
 // Environment: POSTS_DIR, CONTENT_BASE, MEDIA_BASE (see README)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,20 +58,22 @@ function cardText(d, p) {
   return { title: d.title, summary: d.summary, text: d.highlights?.[0], cover: cover && { src: cover.src, width: cover.width, height: cover.height } };
 }
 
+const DAILY = 45; // must stay longer than the site's month range plus its grace days
+const live = posts.filter((p) => !p.data.draft);
+const newest = live.reduce((d, p) => (p.day > d ? p.day : d), '');
+const dailyFrom = newest && new Date(Date.parse(newest) - DAILY * 86_400_000).toISOString().slice(0, 10);
 const byDay = new Map();
-for (const p of posts) {
-  if (p.data.draft) continue;
-  if (!byDay.has(p.day)) byDay.set(p.day, []);
-  byDay.get(p.day).push(p);
+for (const p of live) {
+  const shard = p.day >= dailyFrom ? p.day : p.day.slice(0, 7);
+  if (!byDay.has(shard)) byDay.set(shard, []);
+  byDay.get(shard).push(p);
 }
 const days = [...byDay.keys()].sort().reverse();
-const signals = new Map(days.map((day) => [day, loadSignals(root, day)]));
-const vectorModel = days.map((d) => signals.get(d).model).find(Boolean) ?? null;
+const sig = loadSignals(root);
+problems.push(...sig.problems);
 
 for (const day of days) {
-  const sig = signals.get(day);
-  problems.push(...sig.problems);
-  const list = byDay.get(day).sort((a, b) => Date.parse(b.data.date) - Date.parse(a.data.date) || a.slug.localeCompare(b.slug));
+  const list = byDay.get(day).sort((a, b) => b.day.localeCompare(a.day) || Date.parse(b.data.date) - Date.parse(a.data.date) || a.slug.localeCompare(b.slug));
   const tags = [];
   const tagIndex = new Map();
   const tagId = (t) => {
@@ -91,8 +96,8 @@ for (const day of days) {
       i18n[lang] = { ...cardText(merged, p), tags: merged.tags };
     }
     const channel = d.channel ?? 'other';
-    const row = [p.slug, d.type, channel, (d.tags ?? []).map(tagId), it.quality ?? 0.5, it.heat ?? 0.5, Math.floor(Date.parse(d.date) / 60000)];
-    if (it.vector && sig.model === vectorModel) row.push(it.vector);
+    const row = [p.slug, d.type, channel, (d.tags ?? []).map(tagId), it.quality ?? 0.5, it.heat ?? 0.5, Date.parse(p.day) / 60000];
+    if (it.vector && it.model === sig.model) row.push(it.vector);
     rank.push(row);
     cards.push({
       slug: p.slug,
@@ -106,12 +111,13 @@ for (const day of days) {
       placeholder: d.placeholder || undefined,
     });
     if (!contentBase || process.env.EMIT_CONTENT) {
-      for (const [suffix, { cover, ...fields }, d2, body] of versions) write(`content/${day}/${p.slug}${suffix}.json`, { ...fields, images: gallery(d2, p), body });
+      for (const [suffix, { cover, ...fields }, d2, body] of versions) write(`content/${p.slug}${suffix}.json`, { ...fields, shard: day, images: gallery(d2, p), body });
+      for (const alias of s.aliases ?? []) if (alias.toLowerCase() !== p.slug.toLowerCase()) write(`content/${alias}.json`, { alias: p.slug });
     }
     if (!mediaBase) {
       const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...bodyImages(body)]).filter((x) => x && !isRemote(x)).map((x) => path.posix.normalize(x)));
       for (const src of used) {
-        const to = path.join(out, 'content', day, p.slug, src);
+        const to = path.join(out, 'content', p.slug, src);
         fs.mkdirSync(path.dirname(to), { recursive: true });
         fs.copyFileSync(path.join(p.dir, src), to);
         bytes += fs.statSync(to).size;
@@ -130,4 +136,4 @@ write('data/manifest.json', {
 if (bytes > PAGES_WARN)
   problems.push({ file: out, level: 'warning', message: `data is ${(bytes / 1e6).toFixed(0)} MB, close to the 1 GB GitHub Pages limit; set CONTENT_BASE and MEDIA_BASE` });
 printProblems(problems);
-console.log(`${days.length} days, ${[...byDay.values()].reduce((n, l) => n + l.length, 0)} posts, ${(bytes / 1024).toFixed(0)} KB`);
+console.log(`${days.length} shards, ${[...byDay.values()].reduce((n, l) => n + l.length, 0)} posts, ${(bytes / 1024).toFixed(0)} KB`);

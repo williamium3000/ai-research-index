@@ -18,6 +18,7 @@ source:
   url: https://arxiv.org/abs/2412.01230
   title: T
   authors: [A]
+  published: 2024-12-02
 ${source}
 ---
 Body
@@ -30,7 +31,7 @@ function repo(files: Record<string, string>) {
   }
   return root;
 }
-const DIR = 'posts/2026-12/31/arxiv-2412.01230';
+const DIR = 'posts/arxiv-2412.01230';
 const MD = `${DIR}/index.md`;
 const messages = (files: Record<string, string>, opts = {}) => loadPosts(repo(files), opts).problems.map((p) => p.message).join('\n');
 
@@ -38,14 +39,17 @@ test('reads a post folder with and without images', () => {
   assert.equal(loadPosts(repo({ [MD]: fm() })).posts.length, 1);
   const r = loadPosts(repo({ [MD]: fm('cover: a.png'), [`${DIR}/a.png`]: 'x' }));
   assert.deepEqual(r.problems, []);
-  assert.equal(r.posts[0].day, '2026-12-31');
+  assert.equal(r.posts[0].day, '2024-12-02');
 });
 
 test('rejects common mistakes', () => {
   const cases: [string, RegExp][] = [
     [fm().replace('"2412.01230"', '2412.01230'), /must be quoted/],
     [fm().replace('title: Title', ''), /missing title/],
-    [fm().replace('2026-12-31T', '2026-12-30T'), /but the file is under/],
+    [fm().replace('id: "2412.01230"', 'id: "2412.01230v2"'), /must not include the arXiv version/],
+    [fm().replace('published: 2024', 'published: 2099'), /later than date/],
+    [fm('', '  version: v2'), /version must be/],
+    [fm('', '  updated: soon'), /updated must be/],
     [fm().replace('2026-12-31T', '2026-02-31T'), /date must be/],
     [fm('cover: ../x.png'), /outside the folder/],
     [fm('cover: a.png'), /not found/],
@@ -69,14 +73,29 @@ test('rejects a single md that is not in a folder', () => {
 });
 
 test('one bad post does not affect the others', () => {
-  const r = loadPosts(repo({ [MD]: fm(), 'posts/2026-12/31/arxiv-1/index.md': 'bad' }));
+  const r = loadPosts(repo({ [MD]: fm(), 'posts/arxiv-1/index.md': 'bad' }));
   assert.equal(r.posts.length, 1);
   assert.equal(r.problems.length, 1);
 });
 
+test('falls back to the indexing date without a public date', () => {
+  const r = loadPosts(repo({ [MD]: fm().replace('  published: 2024-12-02\n', '') }));
+  assert.equal(r.posts[0].day, '2026-12-31');
+  assert.equal(r.problems[0].level, 'warning');
+});
+
+test('rejects the old layout with date folders', () => {
+  assert.match(messages({ 'posts/2026-12/31/arxiv-2412.01230/index.md': fm() }), /directly under/);
+});
+
+test('a paper on arXiv must live under its arXiv id', () => {
+  const other = fm('', '  aliases: [arxiv-2412.01230]').replace('platform: arxiv', 'platform: openreview').replace('id: "2412.01230"', 'id: AbC');
+  assert.match(messages({ 'posts/openreview-AbC/index.md': other }), /must use its arXiv id/);
+});
+
 test('duplicate slugs and aliases are errors', () => {
   const other = fm('', '  aliases: [arxiv-2412.01230]').replace('id: "2412.01230"', 'id: "9999.00001"');
-  assert.match(messages({ [MD]: fm(), 'posts/2026-12/31/arxiv-9999.00001/index.md': other }), /duplicate/);
+  assert.match(messages({ [MD]: fm(), 'posts/arxiv-9999.00001/index.md': other }), /duplicate/);
 });
 
 test('images can name where they came from and their licence', () => {
@@ -118,7 +137,14 @@ test('ignores image syntax inside code', () => {
 test('validates ranking scores and vectors', () => {
   const v = Buffer.from(new Int8Array(4)).toString('base64');
   const root = repo({ 'signals/2026-12/31.json': JSON.stringify({ model: 'm', items: { a: { quality: 2 }, b: { heat: 0.3, vector: v } } }) });
-  const s = loadSignals(root, '2026-12-31');
+  const s = loadSignals(root);
   assert.deepEqual(Object.keys(s.items), ['b']);
   assert.equal(s.problems.length, 1);
+});
+
+test('newer ranking files override older ones and keep the rest', () => {
+  const v = Buffer.from(new Int8Array(4)).toString('base64');
+  const file = (items: object) => JSON.stringify({ model: 'm', items });
+  const s = loadSignals(repo({ 'signals/2026-12/30.json': file({ a: { quality: 0.9, heat: 0.1, vector: v } }), 'signals/2026-12/31.json': file({ a: { heat: 0.7 } }) }));
+  assert.deepEqual(s.items.a, { quality: 0.9, heat: 0.7, vector: v, model: 'm' });
 });

@@ -10,25 +10,27 @@ All posts are on the **`posts` branch** of `ai-research-index`. It shares no his
 
 ```
 posts/
-  2026-12/31/                     # publish date YYYY-MM/DD: the first 10 characters of date
-    arxiv-2412.01234/             # one folder per post; its name is the slug, the post's unique id
-      index.md                    #   English, required
-      index.zh.md                 #   Chinese translation, optional
-      cover.png                   #   assets can have any name and sit in subfolders
-      figs/method.svg
-    arxiv-2412.05678/             # a post without images is still a folder
-      index.md
-      index.zh.md
+  arxiv-2412.01234/               # one folder per post; its name is the slug, the post's unique id
+    index.md                      #   English, required
+    index.zh.md                   #   Chinese translation, optional
+    cover.png                     #   assets can have any name and sit in subfolders
+    figs/method.png
+  arxiv-2412.05678/               # a post without images is still a folder
+    index.md
+    index.zh.md
 signals/
-  2026-12/31.json                 # optional: ranking data for that day, see "Ranking data"
+  2026-12/31.json                 # optional: ranking data computed that day, see "Ranking data"
 ```
 
-- Every post is a folder, with or without images. A loose md file is an error.
+- Every post is a folder, with or without images, directly under `posts/`. A loose md file is an error.
+- Paths and addresses hold no dates. Dates are only in the frontmatter, so a date that changes can never create a second copy.
 - Folders do not say what type a post is. That is only in the `type` field, so the two can never disagree.
 - The **slug** is the post's unique id: `<platform>-<id on that platform>`; see "Content types". Allowed characters are `A-Z a-z 0-9 . _ -`, starting with a letter or digit.
 - A `/` in the id becomes `--` in the slug, while `source.id` keeps the original. The old arXiv id `cs/0112017` has the slug `arxiv-cs--0112017`.
-- Slugs are unique across `posts/`, ignoring case. The address is `/?p=<date>/<slug>`, for example `/?p=2026-12-31/arxiv-1706.03762`. Do not change the date after publishing, or old links break. To check whether something is already indexed, look at slugs, then `source.aliases`, then `source.url`.
-- arXiv slugs and `source.id` have no version (`v2`). To update a write-up, edit the same file.
+- Slugs are unique across `posts/`, ignoring case. The address is `/?p=<slug>`, for example `/?p=arxiv-1706.03762`. An alias in the address opens the same post. To check whether something is already indexed, look at slugs, then `source.aliases`, then `source.url`.
+- **A paper that is on arXiv always uses its arXiv id**, wherever else it appears. Its OpenReview, DOI and other ids go in `source.aliases`.
+- If a paper reaches arXiv after it was indexed under another id, rename the folder to the arXiv id and add the old id to `source.aliases`. Old links keep working.
+- arXiv slugs and `source.id` have no version (`v2`). For a new version, edit the same folder and set `source.version` and `source.updated`. Leave `source.published` alone, so the paper does not return to the feed as new.
 
 ## Languages
 
@@ -94,6 +96,8 @@ source:
   title: Attention Is All You Need
   authors: [Ashish Vaswani, Noam Shazeer]
   published: 2017-06-12
+  updated: 2023-08-02
+  version: 7
   aliases: [openreview-AbC123]    # shows the syntax only, not a real id
 paper:
   affiliations: [Google Brain, Google Research]
@@ -118,7 +122,7 @@ The body starts here.
 | `type` | Yes | String | Content type; `paper` in the first version |
 | `title` | Yes | String | Card title: one sentence for readers, not the original title. Aim for under 60 characters; the limit is 120 |
 | `summary` | Yes | String | One or two sentences, used by search. Up to 400 characters |
-| `date` | Yes | Date, or ISO 8601 time with a time zone | When the post is published |
+| `date` | Yes | Date, or ISO 8601 time with a time zone | When the post was indexed. Shown at the end of the post; time filters use `source.published` |
 | `source` | Yes | Mapping | The original; see below |
 | `paper` | No | Mapping | Paper-only details; see below. Use only with `type: paper` |
 | `related` | No | List of strings | Slugs of related posts. Not shown yet; similar papers are computed from tags and vectors |
@@ -140,9 +144,11 @@ The body starts here.
 | `url` | Yes | Main page of the original, `http(s)`, without tracking parameters |
 | `title` | Yes | Original title. Leave out for `x` |
 | `authors` | Yes | Authors or publishers in order, at least one. Leave out for `x` |
-| `published` | No | Date first made public, `YYYY-MM-DD` |
+| `published` | Recommended | Date the first version was made public, `YYYY-MM-DD`. The today, this week and this month filters and freshness go by it. Without it the validator warns and `date` is used |
+| `updated` | No | Date of the latest version, `YYYY-MM-DD` |
+| `version` | No | Latest version as an integer, such as `7` for arXiv `v7` |
 | `license` | No | Address of the original's licence, such as `https://creativecommons.org/licenses/by/4.0/`. Required when the folder stores images copied from it |
-| `aliases` | No | Slugs of the same work on other platforms, such as `openreview-AbC123`, for duplicate checks. Must not clash with another post's slug or alias |
+| `aliases` | No | Slugs of the same work on other platforms, such as `openreview-AbC123`, or its earlier slug. Used for duplicate checks and links. Must not clash with another post's slug or alias |
 
 `paper` fields:
 
@@ -170,17 +176,17 @@ Unknown fields are ignored, so the engine can add its own.
 
 - **Use the original's own images**: figures, tables or page screenshots from the paper or blog. Do not draw illustrations. If no original image can be used, leave images out and the site makes a text cover.
 - `cover`, `images[].src` and body images accept a local path relative to `index.md` or an `https://` address. A post can mix both.
-- A relative path does not have to exist in git. When images are in object storage the md stays the same, and the site reads `<image address>/<YYYY-MM-DD>/<slug>/<relative path>`. The image address is set at deployment. The site cannot measure those images, so give `width` and `height` in `images`.
+- A relative path does not have to exist in git. When images are in object storage the md stays the same, and the site reads `<image address>/<slug>/<relative path>`. The image address is set at deployment. The site cannot measure those images, so give `width` and `height` in `images`.
 - Local paths must not start with `/` or leave the folder with `..`.
-- **Licence**: store an image only when its licence allows redistribution, and fill in `source.license`. If it does not, or it is unclear, do not copy it. A screenshot has the same licence as the page it shows.
+- **Licence**: store an image only when its licence allows redistribution, and fill in `source.license`. If it does not, or it is unclear, do not copy it: use the image's `https://` address on the original site as `src`, with `from` and `license`. A screenshot has the same licence as the page it shows.
 - The authors' official code repository sometimes carries the same figure under an open licence. An image taken from there needs `from` and `license` on its `images` item, and the licence text saved in the post folder as `LICENSE.figures.txt` when the licence asks for its notice to be kept, as MIT and BSD do.
-- Remote images can disappear or refuse to load on other sites. The site then falls back to a text cover or hides the image. Whether arXiv figures can be embedded directly is untested.
+- Remote images can disappear or refuse to load on other sites. The site then falls back to a text cover or hides the image. arXiv figures come from `https://arxiv.org/html/<id>v<n>/...`; use an address read from that page, never a guessed one.
 - Supported formats: `png jpg jpeg webp gif avif svg`. Each file can be up to 5 MB; keep the long side under 2000px.
 - On cards, tall covers are cropped to 4:3. Wide covers are shown whole on white, in a box up to twice as wide as it is tall. Prefer the least wide of the main figures as the cover.
 
 ## Ranking data
 
-`signals/YYYY-MM/DD.json` holds the data used for ranking. It is separate from the write-ups, so updating heat never touches an md. The file and every entry in it are optional, and missing scores count as 0.5.
+`signals/YYYY-MM/DD.json` holds the data used for ranking, in one file per day it was computed. An entry can be for any post. When several files have the same post, the newest value of each field wins, so a file only needs what changed. It is separate from the write-ups, so updating heat never touches an md. The file and every entry in it are optional, and missing scores count as 0.5.
 
 ```json
 {
@@ -192,7 +198,7 @@ Unknown fields are ignored, so the engine can add its own.
 ```
 
 - `quality` and `heat` run from 0 to 1.
-- `vector` is a base64 int8 array: normalise the vector, then multiply by 127. Vectors from different models cannot be compared, so the site uses only those whose `model` matches the newest day that has one. Without vectors, recommendations use channels and tags.
+- `vector` is a base64 int8 array: normalise the vector, then multiply by 127. Vectors from different models cannot be compared, so the site uses only those whose `model` matches the newest file that has one. Without vectors, recommendations use channels and tags.
 
 ## Validation
 

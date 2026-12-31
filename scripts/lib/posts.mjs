@@ -49,7 +49,7 @@ export function bodyImages(body) {
   return [...text.matchAll(/!\[[^\]]*\]\(\s*<?([^\s)>]+)>?[^)]*\)/g)].map((m) => m[1]);
 }
 
-/** Validates one post. ctx: { slug, day, dir, remoteMedia } */
+/** Validates one post. ctx: { slug, dir, remoteMedia } */
 export function checkPost(d, body, ctx) {
   const errors = [];
   const warnings = [];
@@ -70,7 +70,6 @@ export function checkPost(d, body, ctx) {
   if (!isStr(d.summary)) err('missing summary');
   else if ([...d.summary].length > 400) err('summary is longer than 400 characters');
   if (!validDate(d.date)) err('date must be YYYY-MM-DD or an ISO 8601 time with a time zone');
-  else if (d.date.slice(0, 10) !== ctx.day) err(`date is ${d.date.slice(0, 10)} but the file is under ${ctx.day}`);
 
   if (d.channel !== undefined && !channelIds.has(d.channel)) warnings.push(`unknown channel ${d.channel}, treated as other`);
   optional(d, '', 'tags', (v) => strList(v) && v.length <= 8, 'must be a list of at most 8 strings');
@@ -89,10 +88,15 @@ export function checkPost(d, body, ctx) {
     else if (!isStr(s.id)) err('missing source.id');
     else if (isStr(s.platform) && ctx.slug.toLowerCase() !== `${s.platform}-${s.id.replaceAll('/', '--')}`.toLowerCase())
       err(`slug should be ${s.platform}-${s.id.replaceAll('/', '--')}`);
+    if (s.platform === 'arxiv' && /v\d+$/i.test(String(s.id))) err('source.id must not include the arXiv version; put it in source.version');
+    if (d.type === 'paper' && s.platform !== 'arxiv' && Array.isArray(s.aliases) && s.aliases.some((a) => /^arxiv-/i.test(a))) err('a paper that is on arXiv must use its arXiv id; list this id in source.aliases instead');
     if (!isHttp(s.url)) err('source.url must be an http(s) link');
     if (!isStr(s.title)) err('missing source.title');
     if (!strList(s.authors) || s.authors.length === 0) err('source.authors needs at least one author, all strings');
-    optional(s, 'source.', 'published', (v) => validDate(v) && v.length === 10, 'must be YYYY-MM-DD');
+    for (const k of ['published', 'updated']) optional(s, 'source.', k, (v) => validDate(v) && v.length === 10, 'must be YYYY-MM-DD');
+    optional(s, 'source.', 'version', (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
+    if (validDate(s.published) && validDate(d.date) && Date.parse(s.published) > Date.parse(d.date) + 86_400_000) err('source.published is later than date');
+    if (s.published == null) warnings.push('no source.published; the indexing date is used to filter by time');
     optional(s, 'source.', 'license', isHttp, 'must be a licence URL');
     optional(s, 'source.', 'aliases', (v) => Array.isArray(v) && v.every((a) => isStr(a) && SLUG.test(a)), 'must be a list of slugs');
   }
@@ -166,7 +170,10 @@ function checkImage(src, { dir, remoteMedia }) {
 
 const dirs = (p) => fs.readdirSync(p, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
 
-/** Walks posts/YYYY-MM/DD and returns { posts, problems }. problems: { file, level, message } */
+/** The day a post counts as: when the original was first made public, not when it was indexed. */
+export const publicDay = (d) => d.source.published ?? d.date.slice(0, 10);
+
+/** Walks posts/<slug> and returns { posts, problems }. problems: { file, level, message } */
 export function loadPosts(root, { remoteMedia = false } = {}) {
   const base = path.join(root, 'posts');
   if (!fs.existsSync(base)) throw new Error(`${root} has no posts directory`);
@@ -174,42 +181,26 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
   const problems = [];
   const report = (file, level, message) => problems.push({ file: path.relative(root, file), level, message });
 
-  for (const month of dirs(base)) {
-    const mdir = path.join(base, month.name);
-    if (month.name.startsWith('.')) continue;
-    if (!month.isDirectory() || !/^\d{4}-\d{2}$/.test(month.name)) {
-      report(mdir, 'error', 'expected a YYYY-MM folder');
+  for (const entry of dirs(base)) {
+    if (entry.name.startsWith('.')) continue;
+    const full = path.join(base, entry.name);
+    if (!entry.isDirectory()) {
+      report(full, 'error', 'every post must be a folder with an index.md');
       continue;
     }
-    for (const dd of dirs(mdir)) {
-      const ddir = path.join(mdir, dd.name);
-      if (dd.name.startsWith('.')) continue;
-      if (!dd.isDirectory() || !/^\d{2}$/.test(dd.name)) {
-        report(ddir, 'error', 'expected a DD folder');
-        continue;
-      }
-      for (const entry of dirs(ddir)) {
-        if (entry.name.startsWith('.')) continue;
-        const full = path.join(ddir, entry.name);
-        if (!entry.isDirectory()) {
-          report(full, 'error', 'every post must be a folder with an index.md');
-          continue;
-        }
-        const slug = entry.name;
-        const file = path.join(full, 'index.md');
-        try {
-          if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('the folder has no index.md');
-          const { data, body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
-          const ctx = { slug, day: `${month.name}-${dd.name}`, dir: full, remoteMedia };
-          const { errors, warnings, skip } = checkPost(data, body, ctx);
-          errors.forEach((m) => report(file, 'error', m));
-          warnings.forEach((m) => report(file, 'warning', m));
-          if (errors.length || skip) continue;
-          posts.push({ ...ctx, file, data, body, translations: loadTranslations(file, data, ctx, report) });
-        } catch (e) {
-          report(file, 'error', e.message.split('\n')[0]);
-        }
-      }
+    const slug = entry.name;
+    const file = path.join(full, 'index.md');
+    try {
+      if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('the folder has no index.md; posts go directly under posts/<id>/');
+      const { data, body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
+      const ctx = { slug, dir: full, remoteMedia };
+      const { errors, warnings, skip } = checkPost(data, body, ctx);
+      errors.forEach((m) => report(file, 'error', m));
+      warnings.forEach((m) => report(file, 'warning', m));
+      if (errors.length || skip) continue;
+      posts.push({ ...ctx, day: publicDay(data), file, data, body, translations: loadTranslations(file, data, ctx, report) });
+    } catch (e) {
+      report(file, 'error', e.message.split('\n')[0]);
     }
   }
 
@@ -248,36 +239,40 @@ function loadTranslations(file, base, ctx, report) {
   return out;
 }
 
-/** Reads one day's ranking data; empty when there is no file. */
-export function loadSignals(root, day) {
-  const file = path.join(root, 'signals', day.slice(0, 7), `${day.slice(8)}.json`);
-  if (!fs.existsSync(file)) return { model: null, items: {}, problems: [] };
-  const rel = path.relative(root, file);
-  const problems = [];
-  const bad = (message) => problems.push({ file: rel, level: 'error', message });
-  let raw;
-  try {
-    raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (e) {
-    bad(`invalid JSON: ${e.message}`);
-    return { model: null, items: {}, problems };
-  }
-  const items = {};
-  if (!isObj(raw) || !isObj(raw.items)) bad('missing items');
-  else {
-    const unit = (v) => v === undefined || (typeof v === 'number' && v >= 0 && v <= 1);
-    let dim = 0;
-    for (const [slug, it] of Object.entries(raw.items)) {
-      if (!isObj(it) || !unit(it.quality) || !unit(it.heat)) { bad(`${slug}: quality and heat must be between 0 and 1`); continue; }
-      if (it.vector !== undefined) {
-        const n = isStr(it.vector) ? Buffer.from(it.vector, 'base64').length : 0;
-        dim ||= n;
-        if (!n || n !== dim || !isStr(raw.model)) { bad(`${slug}: vector length differs, or model is missing`); continue; }
+/** Merges every signals file by slug. Later files win field by field. model is that of the newest file with vectors. */
+export function loadSignals(root) {
+  const base = path.join(root, 'signals');
+  const out = { model: null, items: {}, problems: [] };
+  if (!fs.existsSync(base)) return out;
+  const unit = (v) => v === undefined || (typeof v === 'number' && v >= 0 && v <= 1);
+  for (const month of dirs(base).filter((m) => m.isDirectory() && /^\d{4}-\d{2}$/.test(m.name)))
+    for (const f of dirs(path.join(base, month.name)).filter((x) => /^\d{2}\.json$/.test(x.name))) {
+      const file = path.join(base, month.name, f.name);
+      const bad = (message) => out.problems.push({ file: path.relative(root, file), level: 'error', message });
+      let raw;
+      try {
+        raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+      } catch (e) {
+        bad(`invalid JSON: ${e.message}`);
+        continue;
       }
-      items[slug] = it;
+      if (!isObj(raw) || !isObj(raw.items)) {
+        bad('missing items');
+        continue;
+      }
+      let dim = 0;
+      for (const [slug, it] of Object.entries(raw.items)) {
+        if (!isObj(it) || !unit(it.quality) || !unit(it.heat)) { bad(`${slug}: quality and heat must be between 0 and 1`); continue; }
+        if (it.vector !== undefined) {
+          const n = isStr(it.vector) ? Buffer.from(it.vector, 'base64').length : 0;
+          dim ||= n;
+          if (!n || n !== dim || !isStr(raw.model)) { bad(`${slug}: vector length differs, or model is missing`); continue; }
+          out.model = raw.model;
+        }
+        out.items[slug] = { ...out.items[slug], ...it, ...(it.vector !== undefined && { model: raw.model }) };
+      }
     }
-  }
-  return { model: isObj(raw) && isStr(raw.model) ? raw.model : null, items, problems };
+  return out;
 }
 
 export function printProblems(problems) {

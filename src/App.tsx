@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHANNELS, RANGES, REPO, SITE, type RangeId } from './config.ts';
-import { cardOf, loadCards, loadManifest, loadRank, type Manifest } from './data.ts';
+import { cardOf, findItem, loadCards, loadManifest, loadRank, type Manifest } from './data.ts';
 import { Detail } from './Detail.tsx';
 import { Feed, postHref } from './Feed.tsx';
 import { LANGS, LOCALES, setLang, useI18n } from './i18n.ts';
 import { Icon } from './icons.tsx';
 import { recommend, type RankItem } from './rec.ts';
-import { getState, reset, setInterests, useStore } from './store.ts';
+import { getState, renamed, reset, setInterests, useStore } from './store.ts';
 
 type View = 'home' | 'saved';
-interface Route { view: View; q: string; post: { day: string; slug: string } | null }
+interface Route { view: View; q: string; post: string | null }
 
 function parse(): Route {
   const u = new URLSearchParams(location.search);
-  const m = /^(\d{4}-\d{2}-\d{2})\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(u.get('p') ?? '');
-  return { view: u.get('view') === 'saved' ? 'saved' : 'home', q: u.get('q') ?? '', post: m ? { day: m[1], slug: m[2] } : null };
+  const m = /^(?:\d{4}-\d{2}-\d{2}\/)?([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(u.get('p') ?? ''); // early links had a date in front
+  return { view: u.get('view') === 'saved' ? 'saved' : 'home', q: u.get('q') ?? '', post: m ? m[1] : null };
 }
+const GRACE = 4;
 const daysBefore = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 const localToday = () => {
   const d = new Date();
@@ -77,7 +78,8 @@ export function App() {
   const [route, setRoute] = useState(parse);
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [failed, setFailed] = useState(false);
-  const [range, setRange] = useState<RangeId>(() => saved('ari:range', RANGES.map((r) => r.id), 'month'));
+  const [picked, setPicked] = useState<RangeId | null>(null);
+  const [remembered] = useState<RangeId>(() => saved('ari:range', RANGES.map((r) => r.id), 'month'));
   const [sort, setSort] = useState<'rec' | 'new'>(() => saved('ari:sort', ['rec', 'new'], 'rec'));
   const [channel, setChannel] = useState('all');
   const [items, setItems] = useState<RankItem[] | null>(null);
@@ -98,7 +100,7 @@ export function App() {
     const parts = [
       r.view === 'saved' && 'view=saved',
       r.q && `q=${encodeURIComponent(r.q)}`,
-      r.post && postHref(r.post.day, r.post.slug).slice(1),
+      r.post && postHref(r.post).slice(1),
     ].filter(Boolean);
     history[replace ? 'replaceState' : 'pushState']({ depth }, '', parts.length ? `?${parts.join('&')}` : location.pathname);
     setRoute(r);
@@ -113,13 +115,19 @@ export function App() {
     return () => window.removeEventListener('popstate', back);
   }, []);
 
-  // Ranges end on the newest day with posts, so there is something to read before today's batch lands.
-  const newestDay = manifest?.days[0]?.[0];
-  const days = useMemo(() => {
-    if (!manifest || !newestDay) return [];
-    const from = daysBefore(newestDay, RANGES.find((r) => r.id === range)!.days - 1);
-    return manifest.days.map((d) => d[0]).filter((d) => d >= from);
-  }, [manifest, newestDay, range]);
+  // Ranges go by when a paper was first made public. They end today, or on the newest day with papers
+  // if that is at most GRACE days old, so weekends and mornings before today's batch are not empty.
+  const today = localToday();
+  const newestDay = manifest?.days[0]?.[0] ?? '';
+  const end = newestDay >= daysBefore(today, GRACE) ? newestDay : today;
+  const inRange = useCallback((id: RangeId) => {
+    const all = manifest?.days.map((d) => d[0]) ?? [];
+    const { days: n } = RANGES.find((r) => r.id === id)!;
+    return n === Infinity ? all : all.filter((d) => d >= daysBefore(end, n - 1));
+  }, [manifest, end]);
+  // Until the reader picks a range, an empty one gives way to every paper.
+  const range = picked ?? (inRange(remembered).length ? remembered : 'all');
+  const days = useMemo(() => inRange(range), [inRange, range]);
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -139,37 +147,49 @@ export function App() {
     let live = true;
     const known = new Set(manifest.days.map((d) => d[0]));
     const wanted = [...new Set(Object.values(marks).map((m) => m.day))].filter((d) => known.has(d));
-    Promise.all(wanted.map(loadRank)).then(
-      (l) => live && setMarked(l.flat().filter((i) => marks[i.slug]).sort((a, b) => marks[b.slug].at - marks[a.slug].at)),
+    // The shard is a hint: papers move from day to month shards, and an id can become an alias.
+    const load = async () => {
+      await Promise.all(wanted.map(loadRank));
+      const slugs = Object.keys(marks).sort((a, b) => marks[b].at - marks[a].at);
+      const found = await Promise.all(slugs.map((s) => findItem(s).catch(() => null)));
+      found.forEach((i, n) => i && i.slug !== slugs[n] && renamed(slugs[n], i));
+      return [...new Set(found.filter((i) => i !== null))];
+    };
+    load().then(
+      (l) => live && setMarked(l),
       () => live && setFailed(true),
     );
     return () => void (live = false);
   }, [route.view, manifest, marks]);
 
   // The overlay can also be opened straight from a link
-  const postKey = route.post && `${route.post.day}/${route.post.slug}`;
   useEffect(() => {
     if (!route.post) return setOpened(null);
-    const { day, slug } = route.post;
+    if (!manifest) return;
+    const slug = route.post;
     let live = true;
     const gone = () => {
       if (!live) return;
       setNote({ text: 'gone' });
       go({ post: null }, true);
     };
-    loadRank(day).then((l) => {
-      const hit = l.find((i) => i.slug === slug);
-      if (!hit) gone();
-      else if (live) setOpened(hit);
+    findItem(slug).then((hit) => {
+      if (!hit) return gone();
+      if (!live) return;
+      if (hit.slug !== slug) {
+        renamed(slug, hit);
+        go({ post: hit.slug }, true, history.state?.depth ?? 0);
+      }
+      setOpened(hit);
     }, gone);
     return () => void (live = false);
-  }, [postKey, go]);
+  }, [route.post, manifest, go]);
 
   // depth counts overlays opened in a row from the feed, so closing returns to the feed in one step.
   // It is 0 when the visit started on a post link, because there is no feed entry to go back to.
   const open = useCallback((i: RankItem) => {
     const depth: number = history.state?.depth ?? 0;
-    go({ post: { day: i.day, slug: i.slug } }, false, parse().post && !depth ? 0 : depth + 1);
+    go({ post: i.slug }, false, parse().post && !depth ? 0 : depth + 1);
   }, [go]);
   const close = useCallback(() => {
     const depth: number = history.state?.depth ?? 0;
@@ -226,7 +246,7 @@ export function App() {
   }, [route.view, route.q, sort, inChannel, found, marked, round]);
 
   const ready = route.view === 'saved' ? marked !== null : route.q ? found !== null : items !== null;
-  const todayLabel = newestDay && newestDay !== localToday() ? t('latestDay') : t('day');
+  const todayLabel = end !== today ? t('latestDay') : t('day');
 
   const sideLinks = (
     <>
@@ -260,7 +280,7 @@ export function App() {
             </div>
             <div className="filters">
               <div className="segment" role="group" aria-label={t('range')}>
-                {RANGES.map((r) => <button key={r.id} aria-pressed={range === r.id} onClick={() => { setRange(r.id); remember('ari:range', r.id); }}>{r.id === 'day' ? todayLabel : t(r.id)}</button>)}
+                {RANGES.map((r) => <button key={r.id} aria-pressed={range === r.id} onClick={() => { setPicked(r.id); remember('ari:range', r.id); }}>{r.id === 'day' ? todayLabel : t(r.id)}</button>)}
               </div>
               {!route.q && (
                 <div className="segment" role="group" aria-label={t('sort')}>
@@ -291,8 +311,8 @@ export function App() {
             track={route.view === 'home' && !route.q}
             empty={
               route.view === 'saved' ? t(tab === 'saves' ? 'noSaved' : 'noLiked')
-              : route.q ? <>{t('noResults', { q: route.q })}{range !== 'month' && <button className="link" onClick={() => setRange('month')}>{t('searchMonth')}</button>}</>
-              : t('noPapers')
+              : route.q ? <>{t('noResults', { q: route.q })}{range !== 'all' && <button className="link" onClick={() => setPicked('all')}>{t('searchAll')}</button>}</>
+              : <>{t('noPapers')}{range !== 'all' && <button className="link" onClick={() => setPicked('all')}>{t('showAll')}</button>}</>
             }
           />
         ) : (

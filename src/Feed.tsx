@@ -12,10 +12,10 @@ const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >
 export function coverRatio(card: Card, lang: Lang): number {
   const { cover } = cardText(card, lang);
   if (!cover) return [4 / 3, 5 / 4, 1][hash(card.slug) % 3];
-  if (!cover.width || !cover.height) return 4 / 3;
+  if (!cover.width || !cover.height) return 1; // shown on another site, so its size is unknown
   return Math.min(4 / 3, Math.max(1 / 2, cover.height / cover.width));
 }
-export const postHref = (day: string, slug: string) => `?p=${day}/${encodeURIComponent(slug)}`;
+export const postHref = (slug: string) => `?p=${encodeURIComponent(slug)}`;
 
 const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
 export function TextCover({ text, channel }: { text: string; channel: string }) {
@@ -47,10 +47,10 @@ const CardView = memo(function CardView({ item, liked, onOpen, watch }: { item: 
   const by = card.authors.length + (card.more ?? 0) > 1 ? t('etAl', { name: card.authors[0] }) : card.authors[0];
   return (
     <article className="card" ref={watch} data-slug={item.slug}>
-      <a href={postHref(item.day, item.slug)} onClick={open} aria-label={text.title}>
+      <a href={postHref(item.slug)} onClick={open} aria-label={text.title}>
         <div className="cover" style={{ aspectRatio: 1 / coverRatio(card, lang) }}>
           {src && !broken ? (
-            <img src={mediaUrl(src, item.day, item.slug)} data-wide={text.cover!.width! > text.cover!.height! || undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+            <img src={mediaUrl(src, item.slug)} data-whole={!text.cover!.width || text.cover!.width > text.cover!.height! || undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
           ) : (
             <TextCover text={text.text ?? text.title} channel={item.channel} />
           )}
