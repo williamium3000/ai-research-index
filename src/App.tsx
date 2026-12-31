@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CHANNELS, RANGES, REPO, SITE, channelName, type RangeId } from './config.ts';
+import { CHANNELS, RANGES, REPO, SITE, type RangeId } from './config.ts';
 import { cardOf, loadCards, loadManifest, loadRank, type Manifest } from './data.ts';
 import { Detail } from './Detail.tsx';
 import { Feed, postHref } from './Feed.tsx';
+import { LANGS, LOCALES, setLang, useI18n } from './i18n.ts';
 import { Icon } from './icons.tsx';
 import { recommend, type RankItem } from './rec.ts';
 import { getState, reset, setInterests, useStore } from './store.ts';
@@ -29,14 +30,17 @@ const saved = <T extends string>(key: string, allowed: readonly T[], fallback: T
   }
 };
 const remember = (key: string, v: string) => {
-  try { localStorage.setItem(key, v); } catch { /* 隐私模式 */ }
+  try { localStorage.setItem(key, v); } catch { /* private mode */ }
 };
 
 function matches(item: RankItem, words: string[]): number {
   const c = cardOf(item.slug);
   if (!c) return 0;
-  const strong = `${c.title}\n${item.tags.join('\n')}\n${channelName(item.channel)}\n${c.source}`.toLowerCase();
-  const weak = `${c.summary}\n${c.authors.join('\n')}\n${c.venue ?? ''}\n${item.slug}`.toLowerCase();
+  // Match every language the card has, whichever one is on screen.
+  const texts = [c, ...Object.values(c.i18n ?? {})];
+  const names = LANGS.map((l) => (LOCALES[l].channelNames as Record<string, string>)[item.channel]);
+  const strong = [c.source, ...names, ...item.tags, ...texts.flatMap((x) => [x.title, ...(x.tags ?? [])])].join('\n').toLowerCase();
+  const weak = `${texts.map((x) => x.summary).join('\n')}\n${c.authors.join('\n')}\n${c.venue ?? ''}\n${item.slug}`.toLowerCase();
   let score = 0;
   for (const w of words) {
     if (strong.includes(w)) score += 2;
@@ -47,26 +51,28 @@ function matches(item: RankItem, words: string[]): number {
 }
 
 function Interests({ onDone, first }: { onDone: () => void; first?: boolean }) {
+  const { t, channel } = useI18n();
   const [picked, setPicked] = useState(getState().profile.interests);
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
-    <section className="interests" aria-label="选择兴趣">
+    <section className="interests" aria-label={t('chooseInterests')}>
       <div>
-        <h2>{first ? '先选几个感兴趣的方向' : '调整兴趣'}</h2>
-        <p>推荐只在这台设备上计算，记录不会上传。</p>
+        <h2>{t(first ? 'pickFirst' : 'adjust')}</h2>
+        <p>{t('privacy')}</p>
       </div>
       <div className="chips">
-        {CHANNELS.filter((c) => c.id !== 'other').map((c) => <button key={c.id} aria-pressed={picked.includes(c.id)} onClick={() => flip(c.id)}>{c.name}</button>)}
+        {CHANNELS.filter((c) => c !== 'other').map((c) => <button key={c} aria-pressed={picked.includes(c)} onClick={() => flip(c)}>{channel(c)}</button>)}
       </div>
       <div className="row">
-        <button className="primary" onClick={() => (setInterests(picked), onDone())}>{picked.length || !first ? '完成' : '跳过，看全部'}</button>
-        {!first && <button className="link" onClick={() => (reset(), setPicked([]), onDone())}>清空推荐记录</button>}
+        <button className="primary" onClick={() => (setInterests(picked), onDone())}>{t(picked.length || !first ? 'done' : 'skip')}</button>
+        {!first && <button className="link" onClick={() => (reset(), setPicked([]), onDone())}>{t('clear')}</button>}
       </div>
     </section>
   );
 }
 
 export function App() {
+  const { t, lang, channel: channelName } = useI18n();
   const store = useStore();
   const [route, setRoute] = useState(parse);
   const [manifest, setManifest] = useState<Manifest | null>(null);
@@ -107,7 +113,7 @@ export function App() {
     return () => window.removeEventListener('popstate', back);
   }, []);
 
-  // 时间范围以最新有内容的一天为准，所以当天还没更新时也有东西看。
+  // Ranges end on the newest day with posts, so there is something to read before today's batch lands.
   const newestDay = manifest?.days[0]?.[0];
   const days = useMemo(() => {
     if (!manifest || !newestDay) return [];
@@ -124,7 +130,7 @@ export function App() {
     return () => void (live = false);
   }, [manifest, days, attempt]);
 
-  // 收藏和点赞可能不在当前时间范围内
+  // Saves and likes can fall outside the current range
   const [marked, setMarked] = useState<RankItem[] | null>(null);
   const [tab, setTab] = useState<'saves' | 'likes'>('saves');
   const marks = store[tab];
@@ -140,7 +146,7 @@ export function App() {
     return () => void (live = false);
   }, [route.view, manifest, marks]);
 
-  // 弹层：可能从链接直接打开
+  // The overlay can also be opened straight from a link
   const postKey = route.post && `${route.post.day}/${route.post.slug}`;
   useEffect(() => {
     if (!route.post) return setOpened(null);
@@ -148,7 +154,7 @@ export function App() {
     let live = true;
     const gone = () => {
       if (!live) return;
-      setNote({ text: '这篇解读不存在，或已被移走' });
+      setNote({ text: 'gone' });
       go({ post: null }, true);
     };
     loadRank(day).then((l) => {
@@ -159,7 +165,8 @@ export function App() {
     return () => void (live = false);
   }, [postKey, go]);
 
-  // depth 是从列表页起连续打开的弹层数，关闭时一次退回列表；从链接直接进来的没有列表可退，depth 为 0。
+  // depth counts overlays opened in a row from the feed, so closing returns to the feed in one step.
+  // It is 0 when the visit started on a post link, because there is no feed entry to go back to.
   const open = useCallback((i: RankItem) => {
     const depth: number = history.state?.depth ?? 0;
     go({ post: { day: i.day, slug: i.slug } }, false, parse().post && !depth ? 0 : depth + 1);
@@ -190,7 +197,7 @@ export function App() {
   const present = useMemo(() => new Set(items?.map((i) => i.channel)), [items]);
   const inChannel = useMemo(() => items?.filter((i) => channel === 'all' || i.channel === channel) ?? [], [items, channel]);
 
-  // 搜索要先读完范围内的卡片
+  // Search needs every card in the range
   const [found, setFound] = useState<RankItem[] | null>(null);
   useEffect(() => {
     if (!route.q || !items) return;
@@ -205,7 +212,7 @@ export function App() {
     return () => void (live = false);
   }, [route.q, items, inChannel, days]);
 
-  // 只在换范围、频道或手动刷新时重排；点赞后不会让眼前的卡片跳动。
+  // Re-rank only on a new range, channel or manual refresh, so a like never moves the cards on screen.
   const source = useMemo(() => {
     if (route.view === 'saved') return () => (marked ?? [])[Symbol.iterator]();
     if (route.q) return () => (found ?? [])[Symbol.iterator]();
@@ -219,14 +226,13 @@ export function App() {
   }, [route.view, route.q, sort, inChannel, found, marked, round]);
 
   const ready = route.view === 'saved' ? marked !== null : route.q ? found !== null : items !== null;
-  const todayLabel = newestDay && newestDay !== localToday() ? '最新一天' : '今天';
-  const total = items?.length ?? 0;
+  const todayLabel = newestDay && newestDay !== localToday() ? t('latestDay') : t('day');
 
   const sideLinks = (
     <>
-      <button aria-current={route.view === 'home' && !tuning ? 'page' : undefined} onClick={() => { setInput(''); setTuning(false); go({ view: 'home', q: '', post: null }); window.scrollTo(0, 0); }}><Icon name="home" />发现</button>
-      <button aria-current={route.view === 'saved' ? 'page' : undefined} onClick={() => { setTuning(false); go({ view: 'saved', q: '', post: null }); window.scrollTo(0, 0); }}><Icon name="star" />收藏</button>
-      <button aria-pressed={tuning} onClick={() => { setTuning((t) => !t); if (route.view !== 'home') go({ view: 'home' }); window.scrollTo(0, 0); }}><Icon name="tune" />兴趣</button>
+      <button aria-current={route.view === 'home' && !tuning ? 'page' : undefined} onClick={() => { setInput(''); setTuning(false); go({ view: 'home', q: '', post: null }); window.scrollTo(0, 0); }}><Icon name="home" />{t('discover')}</button>
+      <button aria-current={route.view === 'saved' ? 'page' : undefined} onClick={() => { setTuning(false); go({ view: 'saved', q: '', post: null }); window.scrollTo(0, 0); }}><Icon name="star" />{t('saved')}</button>
+      <button aria-pressed={tuning} onClick={() => { setTuning((t) => !t); if (route.view !== 'home') go({ view: 'home' }); window.scrollTo(0, 0); }}><Icon name="tune" />{t('interests')}</button>
     </>
   );
 
@@ -235,67 +241,70 @@ export function App() {
       <header className="top">
         <a className="brand" href="./" aria-label={SITE}><img src="./favicon.svg" alt="" width="28" height="28" /><span>{SITE}</span></a>
         <form role="search" onSubmit={(e) => { e.preventDefault(); search(input); }}>
-          <input id="search" type="search" value={input} onChange={(e) => { setInput(e.target.value); if (!e.target.value && route.q) search(''); }} placeholder="搜索论文、作者或标签" aria-label="搜索" enterKeyHint="search" />
-          <button aria-label="搜索"><Icon name="search" /></button>
+          <input id="search" type="search" value={input} onChange={(e) => { setInput(e.target.value); if (!e.target.value && route.q) search(''); }} placeholder={t('searchPlaceholder')} aria-label={t('search')} enterKeyHint="search" />
+          <button aria-label={t('search')}><Icon name="search" /></button>
         </form>
+        <div className="segment lang" role="group" aria-label={t('language')}>
+          {LANGS.map((l) => <button key={l} lang={l} aria-pressed={lang === l} onClick={() => setLang(l)}>{LOCALES[l].langName}</button>)}
+        </div>
         <a className="repo" href={REPO} target="_blank" rel="noopener noreferrer"><Icon name="code" /><span>GitHub</span></a>
       </header>
-      <nav className="side" aria-label="主导航">{sideLinks}</nav>
+      <nav className="side" aria-label={t('main')}>{sideLinks}</nav>
       <main>
         {route.view === 'home' && (
           <>
             {(tuning || (!store.onboarded && !route.q && items)) && <Interests first={!tuning} onDone={() => { setTuning(false); refresh(); }} />}
-            <div className="channels" role="group" aria-label="频道">
-              <button aria-pressed={channel === 'all'} onClick={() => setChannel('all')}>全部</button>
-              {CHANNELS.filter((c) => present.has(c.id)).map((c) => <button key={c.id} aria-pressed={channel === c.id} onClick={() => setChannel(c.id)}>{c.name}</button>)}
+            <div className="channels" role="group" aria-label={t('channels')}>
+              <button aria-pressed={channel === 'all'} onClick={() => setChannel('all')}>{t('all')}</button>
+              {CHANNELS.filter((c) => present.has(c)).map((c) => <button key={c} aria-pressed={channel === c} onClick={() => setChannel(c)}>{channelName(c)}</button>)}
             </div>
             <div className="filters">
-              <div className="segment" role="group" aria-label="时间范围">
-                {RANGES.map((r) => <button key={r.id} aria-pressed={range === r.id} onClick={() => { setRange(r.id); remember('ari:range', r.id); }}>{r.id === 'day' ? todayLabel : r.name}</button>)}
+              <div className="segment" role="group" aria-label={t('range')}>
+                {RANGES.map((r) => <button key={r.id} aria-pressed={range === r.id} onClick={() => { setRange(r.id); remember('ari:range', r.id); }}>{r.id === 'day' ? todayLabel : t(r.id)}</button>)}
               </div>
               {!route.q && (
-                <div className="segment" role="group" aria-label="排序">
-                  <button aria-pressed={sort === 'rec'} onClick={() => { setSort('rec'); remember('ari:sort', 'rec'); }}>为你推荐</button>
-                  <button aria-pressed={sort === 'new'} onClick={() => { setSort('new'); remember('ari:sort', 'new'); }}>最新</button>
+                <div className="segment" role="group" aria-label={t('sort')}>
+                  <button aria-pressed={sort === 'rec'} onClick={() => { setSort('rec'); remember('ari:sort', 'rec'); }}>{t('forYou')}</button>
+                  <button aria-pressed={sort === 'new'} onClick={() => { setSort('new'); remember('ari:sort', 'new'); }}>{t('newest')}</button>
                 </div>
               )}
-              <span className="total">{items && (route.q ? found && `找到 ${found.length} 篇` : `${(channel === 'all' ? total : inChannel.length).toLocaleString()} 篇`)}</span>
-              {!route.q && sort === 'rec' && <button className="refresh" onClick={refresh}><Icon name="refresh" />换一批</button>}
+              <span className="total">{items && (route.q ? found && t('found', { n: found.length.toLocaleString() }) : (inChannel.length === 1 ? t('onePaper') : t('paperCount', { n: inChannel.length.toLocaleString() })))}</span>
+              {!route.q && sort === 'rec' && <button className="refresh" onClick={refresh}><Icon name="refresh" />{t('refresh')}</button>}
             </div>
           </>
         )}
         {route.view === 'saved' && (
           <div className="filters">
-            <div className="segment" role="group" aria-label="收藏类型">
-              <button aria-pressed={tab === 'saves'} onClick={() => setTab('saves')}>收藏</button>
-              <button aria-pressed={tab === 'likes'} onClick={() => setTab('likes')}>点赞</button>
+            <div className="segment" role="group" aria-label={t('savedOrLiked')}>
+              <button aria-pressed={tab === 'saves'} onClick={() => setTab('saves')}>{t('saved')}</button>
+              <button aria-pressed={tab === 'likes'} onClick={() => setTab('likes')}>{t('liked')}</button>
             </div>
-            <span className="total">只保存在这台设备上</span>
+            <span className="total">{t('deviceOnly')}</span>
           </div>
         )}
         {failed && !ready ? (
-          <div className="feed-end">加载失败，请检查网络。<button className="link" onClick={() => (manifest ? setAttempt((a) => a + 1) : boot())}>重试</button></div>
+          <div className="feed-end">{t('loadFailed')}<button className="link" onClick={() => (manifest ? setAttempt((a) => a + 1) : boot())}>{t('retry')}</button></div>
         ) : ready ? (
           <Feed
             source={source}
             onOpen={open}
             track={route.view === 'home' && !route.q}
             empty={
-              route.view === 'saved' ? (tab === 'saves' ? '还没有收藏。打开一篇论文，点“收藏”就会出现在这里。' : '还没有点赞的论文。')
-              : route.q ? <>没有找到“{route.q}”。{range !== 'month' && <button className="link" onClick={() => setRange('month')}>在本月里搜索</button>}</>
-              : '这个范围内还没有论文。'
+              route.view === 'saved' ? t(tab === 'saves' ? 'noSaved' : 'noLiked')
+              : route.q ? <>{t('noResults', { q: route.q })}{range !== 'month' && <button className="link" onClick={() => setRange('month')}>{t('searchMonth')}</button>}</>
+              : t('noPapers')
             }
           />
         ) : (
-          <div className="feed-end" role="status">正在加载…</div>
+          <div className="feed-end" role="status">{t('loading')}</div>
         )}
       </main>
-      <nav className="bottom" aria-label="主导航">{sideLinks}</nav>
+      <nav className="bottom" aria-label={t('main')}>{sideLinks}</nav>
       {opened && <Detail item={opened} pool={items ?? []} onClose={close} onOpen={open} onTag={search} toast={toast} />}
       {note && (
         <div className="toast" role="status" popover="manual" key={note.text} ref={(el) => el?.showPopover()}>
-          {note.text}
-          {note.undo && <button onClick={() => { note.undo!(); setNote(null); }}>撤销</button>}
+          {note.text === 'gone' ? t('gone') : note.text}
+          {note.undo && <button onClick={() => { note.undo!(); setNote(null); }}>{t('undo')}</button>}
         </div>
       )}
     </>

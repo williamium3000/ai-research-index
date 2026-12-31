@@ -1,4 +1,4 @@
-// 把 posts 分支检出到 .posts/，供本地开发使用。
+// Checks out the posts branch into .posts/ for local development.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 

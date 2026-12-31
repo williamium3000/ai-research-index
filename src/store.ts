@@ -1,4 +1,4 @@
-// 读者的点赞、收藏和兴趣，只存在当前浏览器的 localStorage 里。
+// Likes, saves and interests. They live only in this browser's localStorage.
 import { useSyncExternalStore } from 'react';
 import { emptyProfile, learn, type Profile, type RankItem, type Signal } from './rec.ts';
 
@@ -35,7 +35,7 @@ function set(patch: Partial<State>) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...state, opened: newest(state.opened), shown: newest(state.shown) }));
   } catch {
-    // 隐私模式或空间已满：本次访问内仍然有效
+    // Private mode or full storage: still works for this visit
   }
   listeners.forEach((l) => l());
 }

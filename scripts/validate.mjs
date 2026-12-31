@@ -1,4 +1,4 @@
-// 用法：npm run validate -- <posts 分支目录> [--remote-media]
+// Usage: npm run validate -- <posts branch directory> [--remote-media]
 import { loadPosts, loadSignals, printProblems } from './lib/posts.mjs';
 
 const args = process.argv.slice(2);
@@ -7,5 +7,5 @@ const { posts, problems } = loadPosts(root, { remoteMedia: args.includes('--remo
 for (const day of new Set(posts.map((p) => p.day))) problems.push(...loadSignals(root, day).problems);
 printProblems(problems);
 const errors = problems.filter((p) => p.level === 'error').length;
-console.log(`${posts.length} 篇可发布，${errors} 个错误，${problems.length - errors} 个警告`);
+console.log(`${posts.length} publishable, ${errors} errors, ${problems.length - errors} warnings`);
 process.exitCode = errors ? 1 : 0;

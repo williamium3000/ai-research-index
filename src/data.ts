@@ -1,4 +1,5 @@
-// 读取 build-index 生成的 JSON。排序数据先加载，卡片按天加载，正文点开才加载。
+// Reads the JSON from build-index: ranking data first, cards by day, bodies when opened.
+import type { Lang } from './i18n.ts';
 import type { RankItem } from './rec.ts';
 
 export interface Manifest {
@@ -6,13 +7,18 @@ export interface Manifest {
   contentBase: string;
   mediaBase: string;
 }
-export interface Card {
-  slug: string;
-  day: string;
+/** Fields a translation can replace. */
+interface CardText {
   title: string;
   summary: string;
   text?: string;
   cover?: { src: string; width?: number; height?: number };
+  tags?: string[];
+}
+export interface Card extends CardText {
+  slug: string;
+  day: string;
+  i18n?: Partial<Record<Lang, CardText>>;
   source: string;
   authors: string[];
   more?: number;
@@ -28,6 +34,7 @@ export interface Post {
   channel?: string;
   tags?: string[];
   placeholder?: boolean;
+  lang?: string;
   highlights?: string[];
   images: { src: string; caption?: string; width?: number; height?: number }[];
   source: { platform: string; id: string; url: string; title: string; authors: string[]; published?: string; license?: string };
@@ -77,6 +84,8 @@ export async function loadRank(day: string): Promise<RankItem[]> {
 
 const cards = new Map<string, Card>();
 export const cardOf = (slug: string) => cards.get(slug);
+/** Card text in the reader's language, or English when there is no translation. */
+export const cardText = (card: Card, lang: Lang): CardText => card.i18n?.[lang] ?? card;
 export async function loadCards(days: Iterable<string>): Promise<void> {
   await Promise.all(
     [...new Set(days)].map(async (day) => {
@@ -85,7 +94,11 @@ export async function loadCards(days: Iterable<string>): Promise<void> {
   );
 }
 
-export const loadPost = (day: string, slug: string) => json<Post>(`${bases.content}/${day}/${encodeURIComponent(slug)}.json`);
+/** Loads the reader's language when the post has it, otherwise English. */
+export function loadPost(day: string, slug: string, lang: Lang): Promise<Post> {
+  const suffix = cards.get(slug)?.i18n?.[lang] ? `.${lang}` : '';
+  return json<Post>(`${bases.content}/${day}/${encodeURIComponent(slug + suffix)}.json`);
+}
 
 export function mediaUrl(src: string, day: string, slug: string): string {
   if (/^https:\/\//i.test(src)) return src;

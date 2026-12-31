@@ -1,14 +1,1 @@
-[
-  { "id": "llm", "name": "大模型" },
-  { "id": "agent", "name": "智能体" },
-  { "id": "multimodal", "name": "多模态" },
-  { "id": "vision", "name": "视觉" },
-  { "id": "generation", "name": "生成" },
-  { "id": "rl", "name": "强化学习" },
-  { "id": "robotics", "name": "具身" },
-  { "id": "audio", "name": "语音" },
-  { "id": "systems", "name": "系统" },
-  { "id": "theory", "name": "理论" },
-  { "id": "science", "name": "AI4Science" },
-  { "id": "other", "name": "其他" }
-]
+["llm", "agent", "multimodal", "vision", "generation", "rl", "robotics", "audio", "systems", "theory", "science", "other"]

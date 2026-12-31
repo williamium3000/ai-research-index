@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// 正文来自模型对外部论文的解读，再加一层 CSP 防注入。开发时 Vite 需要内联脚本，所以只在构建时加。
+// Post bodies are model-written from outside papers, so a CSP adds a second guard against injection.
+// Vite needs inline scripts in development, so the policy is only added to builds.
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
@@ -15,7 +16,7 @@ const csp = [
 ].join('; ');
 
 export default defineConfig({
-  base: './', // 站内链接都用查询参数，所以放在任何子路径下都能用
+  base: './', // every internal link is a query string, so any sub-path works
   plugins: [
     react(),
     {
