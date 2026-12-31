@@ -21,7 +21,8 @@ posts/
 - 有本地图片就用 folder，没有就用单个 md。两种形式的内容规则完全一样。
 - 目录里不分内容类型，类型只写在 frontmatter 的 `type` 里，避免两处不一致。
 - **slug** 是 `<平台>-<平台内 id>`，规则见“内容类型”。只能用 `A-Z a-z 0-9 . _ -`，且以字母或数字开头。
-- slug 在整个 `posts/` 下必须唯一（不区分大小写），它同时是网址 `/p/<slug>/`。引擎判断“收录过没有”，先查 slug，再查 `source.url`。
+- 平台内 id 里的 `/` 在 slug 中一律换成 `--`，`source.id` 保留原样。例如 arXiv 旧 id `cs/0112017` 的 slug 是 `arxiv-cs--0112017`。
+- slug 在整个 `posts/` 下必须唯一（不区分大小写），它同时是网址 `/p/<slug>/`。引擎判断“收录过没有”，依次查 slug、`source.aliases` 和 `source.url`。
 - arXiv 的 slug 和 `source.id` 都不带版本号（`v2`）。更新解读时直接改原文件，不要新建。
 
 ## 内容类型
@@ -31,7 +32,7 @@ posts/
 | `type` | 内容 | slug 示例 | 状态 |
 | --- | --- | --- | --- |
 | `paper` | 论文 | `arxiv-1706.03762`、`openreview-AbC123` | 第一版支持 |
-| `dataset` | 数据集 | `hf-org--name`（id 里的 `/` 换成 `--`） | 预留 |
+| `dataset` | 数据集 | `hf-org--name` | 预留 |
 | `blog` | 博客文章 | `blog-example.com-post-name` | 预留 |
 | `x` | X 帖子 | `x-<帖子数字 id>` | 预留 |
 
@@ -40,6 +41,8 @@ frontmatter 分三层，新增类型时只动第三层：
 1. **post 本身**：`title`、`summary`、`date`、`tags` 等，所有类型相同。
 2. **`source`**：原始内容的标题、作者、链接、平台，所有类型相同。卡片、搜索、去重和 RSS 只依赖前两层。
 3. **与 `type` 同名的块**：该类型独有的信息，例如 `paper.venue`。预留类型的字段在上线时再定，例如数据集的规模和许可证。
+
+**X 帖子的限制**：`posts` 分支是公开的，所以 `x` 类型只存帖子 id、链接和我们自己写的解读，不存原文、图片、作者资料或点赞数，原帖由网站用 X 官方嵌入组件显示。
 
 同一项工作的论文和数据集写成两个 post，用 `related` 互相关联。预留类型上线前，校验会给出警告，网站不发布。
 
@@ -69,6 +72,7 @@ source:
   title: Attention Is All You Need
   authors: [Ashish Vaswani, Noam Shazeer]
   published: 2017-06-12
+  aliases: [openreview-AbC123]    # 仅演示写法，不是真实 id
 paper:
   affiliations: [Google Brain, Google Research]
   venue: NeurIPS 2017
@@ -112,9 +116,11 @@ generator:
 | `platform` | 是 | 平台，小写，与 slug 前缀一致，如 `arxiv`、`openreview`、`hf`、`blog`、`x` |
 | `id` | 是 | 平台内的 id。**必须加引号**，否则 YAML 会把 `2412.01230` 读成数字并丢掉末尾的 0。没有天然 id 的（如博客）填 slug 去掉平台前缀的部分 |
 | `url` | 是 | 原文主页，`http(s)`，去掉追踪参数 |
-| `title` | 是 | 原标题。X 帖子没有标题，用正文开头 |
-| `authors` | 是 | 作者或发布者列表，按原顺序，至少一位 |
+| `title` | 是 | 原标题。`x` 类型不填 |
+| `authors` | 是 | 作者或发布者列表，按原顺序，至少一位。`x` 类型不填 |
 | `published` | 否 | 首次公开日期 `YYYY-MM-DD` |
+| `license` | 否 | 原文许可证的网址，如 `https://creativecommons.org/licenses/by/4.0/`。folder 里存有原文图片时必须填写 |
+| `aliases` | 否 | 同一内容在其他平台的 slug 列表，如 `openreview-AbC123`，用于去重。不能与其他 post 的 slug 或别名重复 |
 
 `paper` 的字段：
 
@@ -139,7 +145,10 @@ generator:
 
 ## 图片与资源
 
-- 路径相对于 `index.md`，不能以 `/` 开头，不能用 `..` 跳出 folder。单个 md 只能引用 `https://` 图片。
+- `cover`、`images[].src` 和正文图片都接受两种写法：相对于 `index.md` 的本地路径，或 `https://` 远程图片。folder 里可以混用，单个 md 只能用远程图片。
+- 本地路径不能以 `/` 开头，不能用 `..` 跳出 folder。
+- **原文图片**：许可证允许再分发时才能存进 folder，并填写 `source.license`；不允许或不清楚时不要复制。自己画的图不受此限。
+- 远程图片可能失效或被对方禁止外链，加载失败时网站改用文字封面或隐藏该图。能不能直接引用 arXiv 的图还没有测试。
 - 支持 `png jpg jpeg webp gif avif svg`。单个文件不超过 5 MB，建议长边不超过 2000px。
 - 封面在卡片里的宽高比会限制在 3:4 到 4:3 之间，超出部分裁掉；竖图最像小红书。
 
