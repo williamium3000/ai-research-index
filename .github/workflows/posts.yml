@@ -1,0 +1,38 @@
+name: Posts
+on:
+  push:
+    branches: [posts]
+  pull_request:
+    branches: [posts]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          path: .posts
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run validate -- .posts
+        env:
+          MEDIA_BASE: ${{ vars.MEDIA_BASE }}
+  # 坏 post 会被构建跳过，所以校验失败也照常发布其余内容。
+  deploy:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
