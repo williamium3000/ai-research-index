@@ -2,7 +2,7 @@
 
 This branch holds only data. The site code is on the [`main`](../../tree/main) branch, and the format is described in [post-format.md](../../blob/main/docs/post-format.md).
 
-- `posts/YYYY-MM/DD/<slug>/`: one folder per post. The slug, such as `arxiv-1706.03762`, is its unique id
+- `posts/<id>/`: one folder per post, named by its unique id, such as `arxiv-1706.03762`
   - `index.md`: the write-up in English
   - `index.zh.md`: its Chinese translation
   - images, if any

@@ -7,10 +7,19 @@ summary: The Transformer models sequences with attention alone. Training runs in
 date: '2026-12-31T09:00:00+08:00'
 channel: llm
 tags: [Transformer, Attention, Machine translation]
-cover: cover.svg
 images:
-- {src: cover.svg, caption: Self-attention lets every word look directly at every other word (our own illustration)}
-- {src: figs/architecture.svg, caption: Main parts of the encoder and decoder (simplified; residuals and normalisation left out)}
+- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-21.png
+  caption: "Figure 1: the Transformer architecture"
+  from: https://arxiv.org/html/1706.03762v7
+  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
+- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-19.png
+  caption: "Figure 2, left: scaled dot-product attention"
+  from: https://arxiv.org/html/1706.03762v7
+  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
+- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-20.png
+  caption: "Figure 2, right: multi-head attention"
+  from: https://arxiv.org/html/1706.03762v7
+  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 highlights: ['No recurrence, no convolution, only attention', 'WMT14: 28.4 BLEU English to German, 41.8 English to French', The English to French model trained for 3.5 days on 8 GPUs]
 source:
   platform: arxiv
@@ -52,7 +61,6 @@ Two other choices matter:
 - **Multi-head attention** runs several attentions side by side, so different heads can follow different relations.
 - **Positional encoding** adds position to the word vectors, because attention itself ignores order.
 
-![Main parts of the encoder and decoder](figs/architecture.svg)
 
 ## Results
 

@@ -7,9 +7,6 @@ summary: ResNet has every few layers learn only the change from their input. Tha
 date: '2026-12-20T15:10:00+08:00'
 channel: vision
 tags: [ResNet, Residual connections, Image classification]
-cover: cover.svg
-images:
-- {src: cover.svg, caption: A residual block (our own illustration)}
 highlights: ['152 layers: 8 times deeper than VGG, yet less computation', 3.57% error on the ImageNet test set (ensemble), 28% relative improvement on COCO detection]
 source:
   platform: arxiv

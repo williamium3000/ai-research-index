@@ -7,9 +7,15 @@ summary: DDPM turns image generation into removing noise step by step. The train
 date: '2026-12-30T09:20:00+08:00'
 channel: generation
 tags: [Diffusion models, Image generation, Denoising]
-cover: cover.svg
 images:
-- {src: cover.svg, caption: The reverse process removes noise step by step (our own illustration)}
+- src: https://ar5iv.labs.arxiv.org/html/2006.11239/assets/images/celebahq256_header_image_4x4.png
+  caption: "Figure 1, left: samples from the CelebA-HQ model"
+  from: https://ar5iv.labs.arxiv.org/html/2006.11239
+  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
+- src: https://ar5iv.labs.arxiv.org/html/2006.11239/assets/x1.png
+  caption: "Figure 1, right: samples from the CIFAR10 model"
+  from: https://ar5iv.labs.arxiv.org/html/2006.11239
+  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 highlights: [Training just predicts the noise that was added, FID 3.17 on unconditional CIFAR10, Quality close to ProgressiveGAN on LSUN 256×256]
 source:
   platform: arxiv

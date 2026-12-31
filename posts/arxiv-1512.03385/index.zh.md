@@ -3,9 +3,6 @@ title: 网络越深越难训？加条捷径就好
 summary: ResNet 让每几层只学习相对输入的变化量，把可训练的深度推到 152 层，拿下 ILSVRC 2015 分类第一。
 tags: [ResNet, 残差连接, 图像分类]
 highlights: [152 层，深度是 VGG 的 8 倍，计算量反而更低, ImageNet 测试集错误率 3.57%（集成模型）, COCO 检测相对提升 28%]
-cover: cover.zh.svg
-images:
-- {src: cover.zh.svg, caption: 残差块（自绘示意图）}
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
