@@ -1,4 +1,4 @@
-// 只在打开详情时加载。不支持原始 HTML，链接只允许 markdown-it 认可的安全协议。
+// Loaded only when a post is opened. Raw HTML is off, and links are limited to the protocols markdown-it considers safe.
 import MarkdownIt from 'markdown-it';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -25,7 +25,7 @@ md.inline.ruler.after('escape', 'math', (state, silent) => {
   let end = start;
   while ((end = src.indexOf(display ? '$$' : '$', end)) >= 0 && src[end - 1] === '\\') end++;
   if (end <= start) return false;
-  // “$5 到 $10” 这样的金额不当作公式
+  // Amounts such as "$5 to $10" are not maths
   if (!display && (/\s/.test(src[end - 1]) || /\d/.test(src[end + 1] ?? ''))) return false;
   if (!silent) {
     const t = state.push('math', '', 0);
@@ -89,7 +89,7 @@ md.renderer.rules.image = (tokens, i, _opts, e) => {
   const img = `<img src="${md.utils.escapeHtml(mediaUrl(src, env.day, env.slug))}" alt="${alt}" loading="lazy" referrerpolicy="no-referrer">`;
   return env.figure ? `<figure>${img}${alt ? `<figcaption>${alt}</figcaption>` : ''}</figure>` : img;
 };
-// 独占一段的图片渲染成带图注的插图
+// An image alone in a paragraph becomes a figure with a caption
 const isFigure = (t: { type: string; children?: { type: string }[] | null } | undefined) => t?.type === 'inline' && t.children?.length === 1 && t.children[0].type === 'image';
 md.renderer.rules.paragraph_open = (tokens, i, opts, env, self) => {
   if (tokens[i].hidden) return '';

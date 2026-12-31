@@ -28,10 +28,10 @@ ul { list-style: none; }
 .icon { width: 22px; height: 22px; flex: none; }
 .link { color: var(--red); padding: 8px; }
 
-/* 顶栏和导航 */
+/* Top bar and navigation */
 .top {
   position: sticky; top: 0; z-index: 5; height: var(--top); padding: 0 24px; background: var(--bg);
-  display: grid; grid-template-columns: calc(var(--side) - 24px) minmax(0, 1fr) auto; align-items: center; gap: 24px;
+  display: grid; grid-template-columns: calc(var(--side) - 24px) minmax(0, 1fr) auto auto; align-items: center; gap: 24px;
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-size: 15px; white-space: nowrap; }
 .top form { position: relative; width: 100%; max-width: 480px; justify-self: center; }
@@ -48,7 +48,7 @@ ul { list-style: none; }
 .bottom { display: none; }
 main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 
-/* 频道和筛选 */
+/* Channels and filters */
 .channels { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-bottom: 8px; }
 .channels button { flex: none; height: 40px; padding: 0 16px; border-radius: 20px; color: var(--muted); }
 .channels button:hover { color: var(--ink); }
@@ -57,6 +57,8 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 .segment { display: flex; background: var(--soft); border-radius: 18px; padding: 3px; }
 .segment button { height: 32px; padding: 0 14px; border-radius: 16px; color: var(--muted); white-space: nowrap; }
 .segment [aria-pressed=true] { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px #0002; }
+
+.lang { font-size: 14px; }
 .total { color: var(--muted); }
 .refresh { margin-left: auto; display: flex; align-items: center; gap: 6px; height: 36px; color: var(--muted); }
 .refresh:hover { color: var(--ink); }
@@ -71,7 +73,7 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 .row { display: flex; align-items: center; gap: 12px; }
 .primary { background: var(--red-fill); color: #fff; font-weight: 600; height: 42px; padding: 0 24px; border-radius: 21px; }
 
-/* 瀑布流 */
+/* Masonry feed */
 .lanes { display: flex; gap: 20px; align-items: flex-start; }
 .lane { flex: 1 1 0; display: grid; gap: 22px; }
 .card { position: relative; content-visibility: auto; contain-intrinsic-size: auto 380px; }
@@ -91,11 +93,12 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 .save[aria-pressed=true] { color: light-dark(#b87400, #ffc14d); }
 .feed-end { padding: 32px 16px; text-align: center; color: var(--muted); font-size: 14px; min-height: 90px; }
 
-/* 文字封面：每个频道一种底色 */
+/* Text covers: one colour per channel */
 .text-cover { --c: #dfe9ff; --t: #16305f; height: 100%; container-type: inline-size; background: var(--c); color: var(--t); display: flex; flex-direction: column; justify-content: center; padding: 11% 9%; }
-.text-cover p { font-size: 11.500cqi; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.text-cover p { font-size: 11.5cqi; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; }
 .text-cover p span { display: inline-block; }
-.text-cover p.long { font-size: 9cqi; }
+.text-cover p[data-size=m] { font-size: 9.5cqi; }
+.text-cover p[data-size=s] { font-size: 7.5cqi; }
 .text-cover-channel { position: absolute; right: 9%; bottom: 7%; font-size: 13px; font-weight: 600; opacity: .8; }
 [data-channel=agent] { --c: #ffe08a; --t: #473200; }
 [data-channel=multimodal] { --c: #cfe6ff; --t: #0d3357; }
@@ -108,13 +111,12 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 [data-channel=theory] { --c: #e9e4d4; --t: #3b3524; }
 [data-channel=science] { --c: #bdebe6; --t: #0b3f3b; }
 
-/* 详情 */
+/* Detail */
 .detail { border: 0; padding: 0; margin: auto; background: var(--raised); color: var(--ink); width: min(1120px, 100vw - 96px); height: min(860px, 100dvh - 48px); max-width: none; max-height: none; border-radius: 20px; overflow: hidden; }
 .detail::backdrop { background: #0009; }
 .sheet { outline: none; height: 100%; display: grid; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); }
 .media { position: relative; background: var(--soft); overflow: hidden; }
 .media .text-cover { padding: 12%; }
-.media .text-cover p { font-size: 9cqi; }
 .content { overflow-y: auto; overscroll-behavior: contain; padding: 28px 32px 96px; }
 .close { position: absolute; z-index: 4; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--muted); }
 .close:hover { color: var(--ink); background: var(--soft); }
@@ -160,7 +162,8 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 .prose table { border-collapse: collapse; width: 100%; font-size: 15px; }
 .prose th, .prose td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .prose th { color: var(--muted); font-weight: 600; font-size: 14px; }
-.pending { margin-top: 24px; color: var(--muted); }
+.pending, .untranslated { margin-top: 24px; color: var(--muted); }
+.untranslated { font-size: 14px; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 24px; }
 .tags button { color: light-dark(#1a5490, #8dbdf2); min-height: 36px; }
 .origin { margin-top: 10px; font-size: 13px; color: var(--muted); }
@@ -178,12 +181,13 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
   .brand span { display: none; }
   .side { left: 8px; width: 68px; }
   .side button { flex-direction: column; justify-content: center; gap: 2px; height: 62px; padding: 0; font-size: 12px; border-radius: 16px; }
-  .top { grid-template-columns: 60px minmax(0, 1fr) auto; }
+  .top { grid-template-columns: 60px minmax(0, 1fr) auto auto; gap: 16px; }
 }
 @media (max-width: 760px) {
   :root { --top: 56px; }
   .side, .repo { display: none; }
-  .top { grid-template-columns: auto minmax(0, 1fr); padding: 0 12px; gap: 10px; }
+    .segment.lang button { padding: 0 9px; }
+  .top { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 12px; gap: 10px; }
   .top form { max-width: none; }
   main { margin-left: 0; padding: 4px 10px calc(76px + env(safe-area-inset-bottom)); }
   .bottom { position: fixed; z-index: 5; inset: auto 0 0; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }

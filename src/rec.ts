@@ -1,6 +1,6 @@
-// 浏览器内推荐：打分 → 打散。全部是纯函数，读者的数据不离开当前设备。
-// 每天约 400 篇、一个月约 12,000 篇，直接给全部候选打分只需几毫秒到几十毫秒，
-// 所以没有单独的“召回”截断：每篇论文都有机会出现，只是先后不同。
+// In-browser recommendations: score, then arrange. Pure functions; reader data never leaves the device.
+// At about 400 papers a day a month is 12,000, and scoring all of them takes tens of milliseconds.
+// So there is no separate recall cut-off: every paper can appear, only the order differs.
 
 export interface RankItem {
   slug: string;
@@ -10,18 +10,18 @@ export interface RankItem {
   tags: string[];
   quality: number;
   heat: number;
-  minute: number; // 发布时间，Unix 分钟
+  minute: number; // publish time in Unix minutes
   vector?: Int8Array;
 }
 
 export interface Profile {
   v: 1;
-  interests: string[]; // 读者主动选的频道
+  interests: string[]; // channels the reader picked
   channels: Record<string, number>;
   tags: Record<string, number>;
   vector: number[];
   vectorWeight: number;
-  updated: number; // 上次衰减的时间，毫秒
+  updated: number; // time of the last decay, in ms
 }
 
 export type Signal = 'open' | 'read' | 'like' | 'save' | 'dislike';
@@ -31,7 +31,7 @@ export const SIGNALS: Record<Signal, number> = { open: 0.5, read: 1.5, like: 2.5
 
 const DAY = 86_400_000;
 const HALF_LIFE = 30 * DAY;
-const EXPLORE_EVERY = 10; // 每 10 篇留 1 篇给兴趣以外的内容
+const EXPLORE_EVERY = 10; // one slot in ten goes to something outside the reader's interests
 const LOOKAHEAD = 60;
 const RECENT = 6;
 
@@ -45,7 +45,7 @@ export const emptyProfile = (now: number): Profile => ({
   updated: now,
 });
 
-/** 记录一次行为。撤销时传 direction = -1。 */
+/** Records one action. Pass direction = -1 to undo it. */
 export function learn(p: Profile, item: Pick<RankItem, 'channel' | 'tags' | 'vector'>, signal: Signal, now: number, direction: 1 | -1 = 1): Profile {
   const decay = 2 ** (-Math.max(0, now - p.updated) / HALF_LIFE);
   const w = SIGNALS[signal] * direction;
@@ -63,7 +63,7 @@ export function learn(p: Profile, item: Pick<RankItem, 'channel' | 'tags' | 'vec
   return next;
 }
 
-/** 兴趣分，-1 到 1；没有任何记录时为 0。 */
+/** Interest from -1 to 1; 0 with no history. */
 export function interest(p: Profile, item: RankItem, profileNorm = norm(p.vector)): number {
   const chosen = p.interests.length ? (p.interests.includes(item.channel) ? 0.8 : -0.4) : 0;
   const channel = Math.tanh((p.channels[item.channel] ?? 0) / 10 + chosen);
@@ -71,7 +71,7 @@ export function interest(p: Profile, item: RankItem, profileNorm = norm(p.vector
   for (const t of item.tags) sum += p.tags[t] ?? 0;
   const topical = Math.max(-1, Math.min(1, 0.7 * channel + 0.6 * Math.tanh(sum / 5)));
   if (!item.vector || item.vector.length !== p.vector.length || !profileNorm) return topical;
-  // 行为越多，越相信向量。
+  // The more actions, the more the vector counts.
   const trust = 0.6 * Math.tanh(p.vectorWeight / 8);
   return (1 - trust) * topical + trust * cosine(p.vector, item.vector, profileNorm);
 }
@@ -100,14 +100,14 @@ export interface Scored {
 
 export function score(p: Profile, items: RankItem[], opts: { newest: number; days?: number; shown?: Record<string, number> }): Scored[] {
   const pn = norm(p.vector);
-  const halfLife = (opts.days ?? 30) / 2; // 新鲜度随所选时间范围缩放
+  const halfLife = (opts.days ?? 30) / 2; // freshness scales with the chosen range
   return items
     .map((item) => {
       const i = interest(p, item, pn);
       const age = Math.max(0, opts.newest - item.minute) / 1440;
       const base =
         WEIGHTS.interest * ((i + 1) / 2) + WEIGHTS.quality * item.quality + WEIGHTS.fresh * 2 ** (-age / halfLife) + WEIGHTS.heat * item.heat;
-      // 划过却没点开的，刷新后往后排。
+      // Shown but never opened: drop on refresh.
       return { item, interest: i, score: base - 0.08 * Math.min(3, opts.shown?.[item.slug] ?? 0) };
     })
     .sort((a, b) => b.score - a.score || (a.item.slug < b.item.slug ? -1 : 1));
@@ -121,7 +121,7 @@ function similarity(a: RankItem, b: RankItem): number {
   return a.vector && b.vector && a.vector.length === b.vector.length ? Math.max(s, cosine(a.vector, b.vector)) : s;
 }
 
-/** 按需产出排好的顺序：避免相同主标签相邻，并定期插入兴趣以外的内容。 */
+/** Yields the final order on demand: no two neighbours share a main tag, with regular picks from outside the reader's interests. */
 export function* arrange(scored: Scored[], random: () => number = Math.random): Generator<RankItem> {
   const rest = scored.slice();
   const recent: RankItem[] = [];
@@ -151,7 +151,7 @@ export function* arrange(scored: Scored[], random: () => number = Math.random): 
         }
       }
     }
-    if (pick < 0) pick = 0; // 剩下的全是同一主题
+    if (pick < 0) pick = 0; // everything left shares one topic
     const [chosen] = rest.splice(pick, 1);
     recent.push(chosen.item);
     if (recent.length > RECENT) recent.shift();
@@ -165,7 +165,7 @@ export function recommend(p: Profile, items: RankItem[], opts: { newest: number;
   const read = items.filter((i) => seen.has(i.slug));
   return (function* () {
     yield* arrange(score(p, unread, opts), opts.random);
-    yield* arrange(score(p, read, opts), opts.random); // 看过的放最后，不会丢
+    yield* arrange(score(p, read, opts), opts.random); // opened papers go last but are never dropped
   })();
 }
 

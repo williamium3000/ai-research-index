@@ -1,4 +1,4 @@
-// 读取并校验 posts 分支的内容。格式见 docs/post-format.md。
+// Reads and validates the posts branch. The format is in docs/post-format.md.
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, CORE_SCHEMA } from 'js-yaml';
@@ -6,7 +6,8 @@ import { load, CORE_SCHEMA } from 'js-yaml';
 export const CHANNELS = JSON.parse(
   fs.readFileSync(new URL('../../shared/channels.json', import.meta.url), 'utf8'),
 );
-const channelIds = new Set(CHANNELS.map((c) => c.id));
+const channelIds = new Set(CHANNELS);
+export const TRANSLATIONS = ['zh']; // besides English, which every post must have
 const SUPPORTED_TYPES = new Set(['paper']);
 const RESERVED_TYPES = new Set(['dataset', 'blog', 'x']);
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -36,19 +37,19 @@ function validDate(v) {
 
 export function splitFrontmatter(text) {
   const m = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-  if (!m) throw new Error('缺少 frontmatter（文件必须以 --- 开头）');
+  if (!m) throw new Error('missing frontmatter (the file must start with ---)');
   const data = load(m[1], { schema: CORE_SCHEMA });
-  if (!isObj(data)) throw new Error('frontmatter 不是键值结构');
+  if (!isObj(data)) throw new Error('frontmatter is not a mapping');
   return { data, body: text.slice(m[0].length).trim() };
 }
 
-/** 正文里引用的图片路径，忽略代码。 */
+/** Image paths used in the body, ignoring code. */
 export function bodyImages(body) {
   const text = body.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/`[^`\n]*`/g, '');
   return [...text.matchAll(/!\[[^\]]*\]\(\s*<?([^\s)>]+)>?[^)]*\)/g)].map((m) => m[1]);
 }
 
-/** 校验一个 post。ctx: { slug, day, dir(没有 folder 时为 null), remoteMedia } */
+/** Validates one post. ctx: { slug, day, dir (null for a single md), remoteMedia } */
 export function checkPost(d, body, ctx) {
   const errors = [];
   const warnings = [];
@@ -58,93 +59,116 @@ export function checkPost(d, body, ctx) {
   };
   const strList = (v) => Array.isArray(v) && v.every(isStr);
 
-  if (!SLUG.test(ctx.slug)) err(`slug “${ctx.slug}” 含有不允许的字符`);
-  if (d.schema !== 1) err('schema 必须是 1');
+  if (!SLUG.test(ctx.slug)) err(`slug "${ctx.slug}" has characters that are not allowed`);
+  if (d.schema !== 1) err('schema must be 1');
   if (!SUPPORTED_TYPES.has(d.type)) {
-    if (RESERVED_TYPES.has(d.type)) return { errors, warnings: [`type ${d.type} 尚未支持，不会发布`], skip: true };
-    err(`type 无效：${d.type}`);
+    if (RESERVED_TYPES.has(d.type)) return { errors, warnings: [`type ${d.type} is not supported yet and will not be published`], skip: true };
+    err(`invalid type: ${d.type}`);
   }
-  if (!isStr(d.title)) err('缺少 title');
-  else if ([...d.title].length > 60) err('title 超过 60 字');
-  if (!isStr(d.summary)) err('缺少 summary');
-  else if ([...d.summary].length > 200) err('summary 超过 200 字');
-  if (!validDate(d.date)) err('date 必须是 YYYY-MM-DD 或带时区的 ISO 8601 时间');
-  else if (d.date.slice(0, 10) !== ctx.day) err(`date 是 ${d.date.slice(0, 10)}，但文件放在 ${ctx.day}`);
+  if (!isStr(d.title)) err('missing title');
+  else if ([...d.title].length > 120) err('title is longer than 120 characters');
+  if (!isStr(d.summary)) err('missing summary');
+  else if ([...d.summary].length > 400) err('summary is longer than 400 characters');
+  if (!validDate(d.date)) err('date must be YYYY-MM-DD or an ISO 8601 time with a time zone');
+  else if (d.date.slice(0, 10) !== ctx.day) err(`date is ${d.date.slice(0, 10)} but the file is under ${ctx.day}`);
 
-  if (d.channel !== undefined && !channelIds.has(d.channel)) warnings.push(`未知 channel：${d.channel}，按 other 处理`);
-  optional(d, '', 'tags', (v) => strList(v) && v.length <= 8, '必须是字符串列表，最多 8 个');
-  optional(d, '', 'highlights', (v) => strList(v) && v.length <= 5 && v.every((h) => [...h].length <= 60), '必须是字符串列表，最多 5 条，每条 60 字以内');
-  optional(d, '', 'lang', isStr, '必须是字符串');
-  optional(d, '', 'draft', (v) => typeof v === 'boolean', '必须是 true 或 false');
-  optional(d, '', 'placeholder', (v) => typeof v === 'boolean', '必须是 true 或 false');
-  optional(d, '', 'related', strList, '必须是字符串列表');
-  optional(d, '', 'generator', (v) => isObj(v) && isStr(v.name) && (v.model == null || isStr(v.model)), '必须包含 name');
+  if (d.channel !== undefined && !channelIds.has(d.channel)) warnings.push(`unknown channel ${d.channel}, treated as other`);
+  optional(d, '', 'tags', (v) => strList(v) && v.length <= 8, 'must be a list of at most 8 strings');
+  optional(d, '', 'highlights', (v) => strList(v) && v.length <= 5 && v.every((h) => [...h].length <= 120), 'must be a list of at most 5 strings of up to 120 characters');
+  optional(d, '', 'lang', isStr, 'must be a string');
+  optional(d, '', 'draft', (v) => typeof v === 'boolean', 'must be true or false');
+  optional(d, '', 'placeholder', (v) => typeof v === 'boolean', 'must be true or false');
+  optional(d, '', 'related', strList, 'must be a list of strings');
+  optional(d, '', 'generator', (v) => isObj(v) && isStr(v.name) && (v.model == null || isStr(v.model)), 'must have a name');
 
   const s = d.source;
-  if (!isObj(s)) err('缺少 source');
+  if (!isObj(s)) err('missing source');
   else {
-    if (!isStr(s.platform)) err('缺少 source.platform');
-    if (typeof s.id === 'number') err('source.id 必须加引号，否则末尾的 0 会丢失');
-    else if (!isStr(s.id)) err('缺少 source.id');
+    if (!isStr(s.platform)) err('missing source.platform');
+    if (typeof s.id === 'number') err('source.id must be quoted, or trailing zeros are lost');
+    else if (!isStr(s.id)) err('missing source.id');
     else if (isStr(s.platform) && ctx.slug.toLowerCase() !== `${s.platform}-${s.id.replaceAll('/', '--')}`.toLowerCase())
-      err(`slug 应为 ${s.platform}-${s.id.replaceAll('/', '--')}`);
-    if (!isHttp(s.url)) err('source.url 必须是 http(s) 链接');
-    if (!isStr(s.title)) err('缺少 source.title');
-    if (!strList(s.authors) || s.authors.length === 0) err('source.authors 至少要有一位作者，且都是字符串');
-    optional(s, 'source.', 'published', (v) => validDate(v) && v.length === 10, '必须是 YYYY-MM-DD');
-    optional(s, 'source.', 'license', isHttp, '必须是许可证网址');
-    optional(s, 'source.', 'aliases', (v) => Array.isArray(v) && v.every((a) => isStr(a) && SLUG.test(a)), '必须是 slug 列表');
+      err(`slug should be ${s.platform}-${s.id.replaceAll('/', '--')}`);
+    if (!isHttp(s.url)) err('source.url must be an http(s) link');
+    if (!isStr(s.title)) err('missing source.title');
+    if (!strList(s.authors) || s.authors.length === 0) err('source.authors needs at least one author, all strings');
+    optional(s, 'source.', 'published', (v) => validDate(v) && v.length === 10, 'must be YYYY-MM-DD');
+    optional(s, 'source.', 'license', isHttp, 'must be a licence URL');
+    optional(s, 'source.', 'aliases', (v) => Array.isArray(v) && v.every((a) => isStr(a) && SLUG.test(a)), 'must be a list of slugs');
   }
   if (d.paper !== undefined && d.paper !== null) {
-    if (!isObj(d.paper)) err('paper 必须是对象');
+    if (!isObj(d.paper)) err('paper must be a mapping');
     else {
-      optional(d.paper, 'paper.', 'venue', isStr, '必须是字符串');
-      optional(d.paper, 'paper.', 'affiliations', strList, '必须是字符串列表');
-      for (const k of ['pdf', 'code', 'project']) optional(d.paper, 'paper.', k, isHttp, '必须是 http(s) 链接');
+      optional(d.paper, 'paper.', 'venue', isStr, 'must be a string');
+      optional(d.paper, 'paper.', 'affiliations', strList, 'must be a list of strings');
+      for (const k of ['pdf', 'code', 'project']) optional(d.paper, 'paper.', k, isHttp, 'must be an http(s) link');
     }
   }
 
-  const images = [];
-  if (d.cover != null) images.push(['cover', d.cover]);
-  if (d.images != null) {
-    if (!Array.isArray(d.images) || d.images.length > 18 || !d.images.every(isObj)) err('images 必须是 {src, caption?} 列表，最多 18 张');
-    else
-      d.images.forEach((im, i) => {
-        images.push([`images[${i}].src`, im.src]);
-        optional(im, `images[${i}].`, 'caption', isStr, '必须是字符串');
-        for (const k of ['width', 'height']) optional(im, `images[${i}].`, k, (v) => Number.isInteger(v) && v > 0, '必须是正整数');
-      });
-  }
-  for (const src of bodyImages(body)) images.push(['正文图片', src]);
-  for (const [where, src] of images) {
-    const problem = checkImage(src, ctx);
-    if (problem) err(`${where}：${problem}`);
-  }
-  if (!body) warnings.push('正文为空，网站会显示“解读待补充”');
+  checkMedia(d, body, ctx, err);
+  if (!body) warnings.push('empty body; the site will say the write-up is not ready');
   return { errors, warnings, skip: false };
 }
 
+/** Validates a translation. Only text fields and images can be translated; everything else comes from the English file. */
+export function checkTranslation(t, body, base, ctx) {
+  const errors = [];
+  const err = (m) => errors.push(m);
+  const strList = (v) => Array.isArray(v) && v.every(isStr);
+  const allowed = ['title', 'summary', 'tags', 'highlights', 'cover', 'images'];
+  for (const k of Object.keys(t)) if (!allowed.includes(k)) err(`${k} belongs in the English file`);
+  if (!isStr(t.title) || [...t.title].length > 120) err('title is missing or longer than 120 characters');
+  if (!isStr(t.summary) || [...t.summary].length > 400) err('summary is missing or longer than 400 characters');
+  if (t.tags != null && (!strList(t.tags) || t.tags.length !== (base.tags ?? []).length)) err('tags must match the English tags one to one');
+  if (t.highlights != null && (!strList(t.highlights) || t.highlights.length > 5 || t.highlights.some((h) => [...h].length > 120))) err('highlights must be a list of at most 5 strings of up to 120 characters');
+  checkMedia(t, body, ctx, err);
+  if (!body) err('empty body');
+  return errors;
+}
+
+function checkMedia(d, body, ctx, err) {
+  const optional = (obj, name, key, ok, what) => {
+    if (obj[key] !== undefined && obj[key] !== null && !ok(obj[key])) err(`${name}${key} ${what}`);
+  };
+  const images = [];
+  if (d.cover != null) images.push(['cover', d.cover]);
+  if (d.images != null) {
+    if (!Array.isArray(d.images) || d.images.length > 18 || !d.images.every(isObj)) err('images must be a list of at most 18 {src, caption?} items');
+    else
+      d.images.forEach((im, i) => {
+        images.push([`images[${i}].src`, im.src]);
+        optional(im, `images[${i}].`, 'caption', isStr, 'must be a string');
+        for (const k of ['width', 'height']) optional(im, `images[${i}].`, k, (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
+      });
+  }
+  for (const src of bodyImages(body)) images.push(['body image', src]);
+  for (const [where, src] of images) {
+    const problem = checkImage(src, ctx);
+    if (problem) err(`${where}: ${problem}`);
+  }
+}
+
 function checkImage(src, { dir, remoteMedia }) {
-  if (!isStr(src)) return '必须是图片路径';
-  if (isRemote(src)) return isHttp(src) ? null : `无效链接 ${src}`;
-  if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} 不是相对路径或 https 链接`;
-  if (!IMAGE.test(src)) return `${src} 不是支持的图片格式`;
-  if (path.posix.normalize(src).startsWith('..')) return `${src} 指向 folder 之外`;
-  if (!dir) return `单个 md 不能引用本地图片 ${src}，请改用 folder`;
+  if (!isStr(src)) return 'must be an image path';
+  if (isRemote(src)) return isHttp(src) ? null : `invalid link ${src}`;
+  if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} is not a relative path or an https link`;
+  if (!IMAGE.test(src)) return `${src} is not a supported image format`;
+  if (path.posix.normalize(src).startsWith('..')) return `${src} points outside the folder`;
+  if (!dir) return `a single md cannot use the local image ${src}; use a folder`;
   if (remoteMedia) return null;
   const file = path.join(dir, src);
-  if (!fs.existsSync(file)) return `找不到 ${src}`;
-  if (fs.lstatSync(file).isSymbolicLink() || !fs.realpathSync(file).startsWith(fs.realpathSync(dir) + path.sep)) return `${src} 不能是符号链接`;
-  if (fs.statSync(file).size > MAX_ASSET) return `${src} 超过 5 MB`;
+  if (!fs.existsSync(file)) return `${src} not found`;
+  if (fs.lstatSync(file).isSymbolicLink() || !fs.realpathSync(file).startsWith(fs.realpathSync(dir) + path.sep)) return `${src} must not be a symbolic link`;
+  if (fs.statSync(file).size > MAX_ASSET) return `${src} is larger than 5 MB`;
   return null;
 }
 
 const dirs = (p) => fs.readdirSync(p, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
 
-/** 遍历 posts/YYYY-MM/DD，返回 { posts, problems }。problems: { file, level, message } */
+/** Walks posts/YYYY-MM/DD and returns { posts, problems }. problems: { file, level, message } */
 export function loadPosts(root, { remoteMedia = false } = {}) {
   const base = path.join(root, 'posts');
-  if (!fs.existsSync(base)) throw new Error(`${root} 里没有 posts 目录`);
+  if (!fs.existsSync(base)) throw new Error(`${root} has no posts directory`);
   const posts = [];
   const problems = [];
   const report = (file, level, message) => problems.push({ file: path.relative(root, file), level, message });
@@ -153,14 +177,14 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
     const mdir = path.join(base, month.name);
     if (month.name.startsWith('.')) continue;
     if (!month.isDirectory() || !/^\d{4}-\d{2}$/.test(month.name)) {
-      report(mdir, 'error', '应为 YYYY-MM 文件夹');
+      report(mdir, 'error', 'expected a YYYY-MM folder');
       continue;
     }
     for (const dd of dirs(mdir)) {
       const ddir = path.join(mdir, dd.name);
       if (dd.name.startsWith('.')) continue;
       if (!dd.isDirectory() || !/^\d{2}$/.test(dd.name)) {
-        report(ddir, 'error', '应为 DD 文件夹');
+        report(ddir, 'error', 'expected a DD folder');
         continue;
       }
       for (const entry of dirs(ddir)) {
@@ -169,18 +193,24 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
         const folder = entry.isDirectory();
         const file = folder ? path.join(full, 'index.md') : full;
         if (!folder && !(entry.isFile() && entry.name.endsWith('.md'))) {
-          report(full, 'error', '应为 folder 或 .md 文件');
+          report(full, 'error', 'expected a folder or an .md file');
           continue;
         }
         const slug = folder ? entry.name : entry.name.slice(0, -3);
+        const suffix = TRANSLATIONS.find((l) => !folder && slug.endsWith(`.${l}`));
+        if (suffix) {
+          if (!fs.existsSync(path.join(ddir, `${slug.slice(0, -suffix.length - 1)}.md`))) report(full, 'error', 'translation without an English file');
+          continue;
+        }
         try {
-          if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('folder 里没有 index.md');
+          if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('the folder has no index.md');
           const { data, body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
           const ctx = { slug, day: `${month.name}-${dd.name}`, dir: folder ? full : null, remoteMedia };
           const { errors, warnings, skip } = checkPost(data, body, ctx);
           errors.forEach((m) => report(file, 'error', m));
           warnings.forEach((m) => report(file, 'warning', m));
-          if (!errors.length && !skip) posts.push({ ...ctx, file, data, body });
+          if (errors.length || skip) continue;
+          posts.push({ ...ctx, file, data, body, translations: loadTranslations(file, data, ctx, report) });
         } catch (e) {
           report(file, 'error', e.message.split('\n')[0]);
         }
@@ -188,14 +218,14 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
     }
   }
 
-  // slug 与别名在整个库里唯一，先出现的保留。
+  // Slugs and aliases are unique across the database; the first one wins.
   const seen = new Map();
   const unique = [];
   for (const p of posts) {
     const keys = [...new Set([p.slug, ...(p.data.source.aliases ?? [])].map((k) => k.toLowerCase()))];
     const clash = keys.find((k) => seen.has(k));
     if (clash) {
-      report(p.file, 'error', `与 ${path.relative(root, seen.get(clash))} 重复（${clash}）`);
+      report(p.file, 'error', `duplicate of ${path.relative(root, seen.get(clash))} (${clash})`);
       continue;
     }
     keys.forEach((k) => seen.set(k, p.file));
@@ -204,7 +234,26 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
   return { posts: unique, problems };
 }
 
-/** 读取某一天的推荐数据；文件不存在时返回空。 */
+/** index.zh.md next to index.md, or <slug>.zh.md next to <slug>.md. A bad translation is dropped; the English post stays. */
+function loadTranslations(file, base, ctx, report) {
+  const out = {};
+  for (const lang of TRANSLATIONS) {
+    const tfile = file.replace(/\.md$/, `.${lang}.md`);
+    if (!fs.existsSync(tfile)) continue;
+    try {
+      if (!fs.lstatSync(tfile).isFile()) throw new Error('not a regular file');
+      const { data, body } = splitFrontmatter(fs.readFileSync(tfile, 'utf8'));
+      const errors = checkTranslation(data, body, base, ctx);
+      errors.forEach((m) => report(tfile, 'error', m));
+      if (!errors.length) out[lang] = { data, body };
+    } catch (e) {
+      report(tfile, 'error', e.message.split('\n')[0]);
+    }
+  }
+  return out;
+}
+
+/** Reads one day's ranking data; empty when there is no file. */
 export function loadSignals(root, day) {
   const file = path.join(root, 'signals', day.slice(0, 7), `${day.slice(8)}.json`);
   if (!fs.existsSync(file)) return { model: null, items: {}, problems: [] };
@@ -215,20 +264,20 @@ export function loadSignals(root, day) {
   try {
     raw = JSON.parse(fs.readFileSync(file, 'utf8'));
   } catch (e) {
-    bad(`不是有效的 JSON：${e.message}`);
+    bad(`invalid JSON: ${e.message}`);
     return { model: null, items: {}, problems };
   }
   const items = {};
-  if (!isObj(raw) || !isObj(raw.items)) bad('缺少 items');
+  if (!isObj(raw) || !isObj(raw.items)) bad('missing items');
   else {
     const unit = (v) => v === undefined || (typeof v === 'number' && v >= 0 && v <= 1);
     let dim = 0;
     for (const [slug, it] of Object.entries(raw.items)) {
-      if (!isObj(it) || !unit(it.quality) || !unit(it.heat)) { bad(`${slug}：quality 和 heat 必须在 0 到 1 之间`); continue; }
+      if (!isObj(it) || !unit(it.quality) || !unit(it.heat)) { bad(`${slug}: quality and heat must be between 0 and 1`); continue; }
       if (it.vector !== undefined) {
         const n = isStr(it.vector) ? Buffer.from(it.vector, 'base64').length : 0;
         dim ||= n;
-        if (!n || n !== dim || !isStr(raw.model)) { bad(`${slug}：vector 长度不一致，或缺少 model`); continue; }
+        if (!n || n !== dim || !isStr(raw.model)) { bad(`${slug}: vector length differs, or model is missing`); continue; }
       }
       items[slug] = it;
     }
@@ -240,5 +289,5 @@ export function printProblems(problems) {
   const ci = process.env.GITHUB_ACTIONS === 'true';
   const esc = (s) => String(s).replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
   for (const { file, level, message } of problems)
-    console.log(ci ? `::${level}::${esc(`${file}：${message}`)}` : `${level === 'error' ? '✗' : '!'} ${file}：${message}`);
+    console.log(ci ? `::${level}::${esc(`${file}: ${message}`)}` : `${level === 'error' ? '✗' : '!'} ${file}: ${message}`);
 }

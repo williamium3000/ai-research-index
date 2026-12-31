@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch: # posts 分支更新后由它自己的 workflow 触发
+  workflow_dispatch: # triggered by the posts branch's own workflow after an update
 permissions:
   contents: read
 jobs:
