@@ -3,19 +3,6 @@ title: 把机器人动作当成一种语言来学
 summary: RT-2 把机器人动作写成文字标记，和网络图文一起训练视觉语言模型，让机器人能听懂训练中没见过的指令。
 tags: [RT-2, VLA, 机器人控制]
 highlights: [动作也写成文字标记，与图文一起训练, '约 6,000 次真机评测', 能执行机器人数据里没有的指令]
-images:
-- src: https://arxiv.org/html/2307.15818v1/rt2_teaser.png
-  caption: "图 1：RT-2 总览"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/2307.15818v1/figures/RT2-capabilities-dm.png
-  caption: "图 2：RT-2 能完成的任务示例"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/2307.15818v1/figures/rt2_overall_wide_dm.png
-  caption: "图 4：在见过和没见过的任务上的表现"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。

@@ -7,19 +7,6 @@ summary: RT-2 writes robot actions as text tokens and trains a vision-language m
 date: '2026-12-08T11:30:00+08:00'
 channel: robotics
 tags: [RT-2, VLA, Robot control]
-images:
-- src: https://arxiv.org/html/2307.15818v1/rt2_teaser.png
-  caption: "Figure 1: RT-2 overview"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/2307.15818v1/figures/RT2-capabilities-dm.png
-  caption: "Figure 2: examples of what RT-2 can do"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/2307.15818v1/figures/rt2_overall_wide_dm.png
-  caption: "Figure 4: results on seen and unseen tasks"
-  from: https://arxiv.org/html/2307.15818v1
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 highlights: ['Actions become text tokens, trained with web data', 'About 6,000 evaluation trials', Follows instructions absent from the robot data]
 source:
   platform: arxiv

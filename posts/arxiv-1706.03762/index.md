@@ -7,19 +7,6 @@ summary: The Transformer models sequences with attention alone. Training runs in
 date: '2026-12-31T09:00:00+08:00'
 channel: llm
 tags: [Transformer, Attention, Machine translation]
-images:
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-21.png
-  caption: "Figure 1: the Transformer architecture"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-19.png
-  caption: "Figure 2, left: scaled dot-product attention"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-20.png
-  caption: "Figure 2, right: multi-head attention"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 highlights: ['No recurrence, no convolution, only attention', 'WMT14: 28.4 BLEU English to German, 41.8 English to French', The English to French model trained for 3.5 days on 8 GPUs]
 source:
   platform: arxiv

@@ -3,15 +3,6 @@ title: 先学会去噪，就学会了画画
 summary: DDPM 把生成图像变成一步步去掉噪声，训练目标简单到只是预测噪声，在 CIFAR10 上取得 3.17 的 FID。
 tags: [扩散模型, 图像生成, 去噪]
 highlights: [训练目标就是预测加进去的噪声, CIFAR10 无条件生成 FID 3.17, LSUN 256×256 的质量接近 ProgressiveGAN]
-images:
-- src: https://ar5iv.labs.arxiv.org/html/2006.11239/assets/images/celebahq256_header_image_4x4.png
-  caption: "图 1 左：CelebA-HQ 模型生成的样本"
-  from: https://ar5iv.labs.arxiv.org/html/2006.11239
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://ar5iv.labs.arxiv.org/html/2006.11239/assets/x1.png
-  caption: "图 1 右：CIFAR10 模型生成的样本"
-  from: https://ar5iv.labs.arxiv.org/html/2006.11239
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。

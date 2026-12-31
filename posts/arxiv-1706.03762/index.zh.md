@@ -3,19 +3,6 @@ title: 扔掉 RNN，只留注意力
 summary: Transformer 只靠注意力机制做序列建模，训练可以充分并行，在英德、英法翻译上都超过了当时的最好结果。
 tags: [Transformer, 注意力机制, 机器翻译]
 highlights: [去掉循环和卷积，只用注意力, WMT14 英德翻译 28.4 BLEU，英法 41.8 BLEU, 英法模型在 8 块 GPU 上训练 3.5 天]
-images:
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-21.png
-  caption: "图 1：Transformer 的整体结构"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-19.png
-  caption: "图 2 左：缩放点积注意力"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-- src: https://arxiv.org/html/1706.03762v7/Figures/ModalNet-20.png
-  caption: "图 2 右：多头注意力"
-  from: https://arxiv.org/html/1706.03762v7
-  license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
