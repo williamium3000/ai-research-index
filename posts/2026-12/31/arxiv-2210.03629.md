@@ -2,69 +2,65 @@
 schema: 1
 type: paper
 placeholder: true
-date: 2026-12-31T11:15:00+08:00
-title: 让模型边想边做，而不是闷头瞎想
-summary: ReAct 让语言模型交替输出推理和行动，遇到不确定的事就去查，减少了幻觉，在交互任务上明显超过模仿学习和强化学习。
+title: Let the model act while it thinks
+summary: ReAct has a language model alternate between reasoning and acting, looking things up when unsure. It hallucinates less and clearly beats imitation and reinforcement learning on interactive tasks.
+date: '2026-12-31T11:15:00+08:00'
 channel: agent
-tags: [ReAct, 工具调用, 推理]
-highlights:
-  - 想一步，查一步，再想下一步
-  - ALFWorld 成功率提高 34 个百分点
-  - WebShop 成功率提高 10 个百分点
+tags: [ReAct, Tool use, Reasoning]
+highlights: ['Think, look it up, then think again', Success rate up 34 points on ALFWorld, Success rate up 10 points on WebShop]
 source:
   platform: arxiv
-  id: "2210.03629"
+  id: '2210.03629'
   url: https://arxiv.org/abs/2210.03629
-  title: "ReAct: Synergizing Reasoning and Acting in Language Models"
+  title: 'ReAct: Synergizing Reasoning and Acting in Language Models'
   authors: [Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao]
-  published: 2022-10-06
+  published: '2022-10-06'
 paper:
   venue: ICLR 2023
   affiliations: [Princeton University, Google Research]
   pdf: https://arxiv.org/pdf/2210.03629
   project: https://react-lm.github.io
-generator:
-  name: 示例
-  model: claude-opus-5-6
+generator: {name: sample, model: claude-opus-5-6}
 ---
 
-> 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
+> This is a sample write-up for testing the site. AI wrote it from the paper's abstract and general knowledge, without checking the full text. Treat the paper as the authority.
 
-## 一句话讲清楚
 
-把“思考”和“动手”交替写进提示词，模型就能一边推理，一边查资料或操作环境。
+## In one sentence
 
-## 为什么重要
+Interleave thinking and doing in the prompt, and a model can reason while it looks things up or operates an environment.
 
-只推理的模型看不到外部信息，容易编造；只行动的模型缺少规划，出错后不知道怎么调整。今天多数智能体框架的循环，都能看到 ReAct 的影子。
+## Why it matters
 
-## 怎么做的
+A model that only reasons cannot see outside information and tends to make things up. One that only acts has no plan and cannot adjust when something goes wrong. The loop inside most agent frameworks today still resembles ReAct.
 
-模型反复输出三种内容：
+## How it works
 
-1. **Thought**：分析现状，决定下一步。
-2. **Action**：调用工具，例如搜索维基百科。
-3. **Observation**：把工具返回的结果放回上下文。
+The model keeps producing three kinds of text:
+
+1. **Thought**: assess the situation and decide what to do next.
+2. **Action**: call a tool, for example search Wikipedia.
+3. **Observation**: put what the tool returned back into the context.
 
 ```text
-Thought: 需要先确认这部电影的导演是谁。
-Action: Search[电影名]
-Observation: ……导演是 A……
-Thought: 接下来查 A 的出生年份。
+Thought: I need to find out who directed this film first.
+Action: Search[film title]
+Observation: ... directed by A ...
+Thought: Next, look up the year A was born.
 ```
 
-它不需要训练，只要在提示词里放一两个例子。
+No training is needed, only one or two examples in the prompt.
 
-## 结果
+## Results
 
-| 任务 | 相对模仿学习和强化学习的提升 |
+| Task | Gain over imitation and reinforcement learning |
 | --- | --- |
-| ALFWorld | 成功率 +34 个百分点 |
-| WebShop | 成功率 +10 个百分点 |
+| ALFWorld | Success rate +34 points |
+| WebShop | Success rate +10 points |
 
-在 HotpotQA 和 Fever 上，它通过维基百科 API 减少了思维链常见的幻觉和错误传播。
+On HotpotQA and Fever, using a Wikipedia API reduces the hallucination and error propagation common in chain-of-thought.
 
-## 局限
+## Limits
 
-- 每一步都要调用模型，速度慢、成本高。
-- 工具返回的内容没有用时，模型可能重复相同的步骤。
+- Every step calls the model, which is slow and costly.
+- When a tool returns nothing useful, the model can repeat the same step.

@@ -2,63 +2,59 @@
 schema: 1
 type: paper
 placeholder: true
-date: 2026-12-24T10:00:00+08:00
-title: 给几个解题步骤，模型就会推理了
-summary: 在提示词里写出中间步骤，大模型的推理能力就会明显提升。540B 的模型只用 8 个例子，就刷新了 GSM8K 的最好成绩。
+title: Show the steps and the model starts to reason
+summary: Writing out intermediate steps in the prompt clearly improves how large models reason. With just 8 examples, a 540B model set a new best result on GSM8K.
+date: '2026-12-24T10:00:00+08:00'
 channel: llm
-tags: [思维链, 提示工程, 推理]
-highlights:
-  - 不用训练，只要在例子里写出思考过程
-  - 8 个例子刷新 GSM8K 最好成绩
-  - 模型足够大时才明显有效
+tags: [Chain-of-thought, Prompting, Reasoning]
+highlights: ['No training, just show the thinking', 8 examples set a new best on GSM8K, Works clearly only when the model is large enough]
 source:
   platform: arxiv
-  id: "2201.11903"
+  id: '2201.11903'
   url: https://arxiv.org/abs/2201.11903
   title: Chain-of-Thought Prompting Elicits Reasoning in Large Language Models
   authors: [Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed Chi, Quoc Le, Denny Zhou]
-  published: 2022-01-28
+  published: '2022-01-28'
 paper:
   venue: NeurIPS 2022
   affiliations: [Google Research]
   pdf: https://arxiv.org/pdf/2201.11903
-generator:
-  name: 示例
-  model: claude-opus-5-6
+generator: {name: sample, model: claude-opus-5-6}
 ---
 
-> 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
+> This is a sample write-up for testing the site. AI wrote it from the paper's abstract and general knowledge, without checking the full text. Treat the paper as the authority.
 
-## 一句话讲清楚
 
-例子里不只写答案，还写出一步步的推导，模型回答新题时也会先推导再作答。
+## In one sentence
 
-## 为什么重要
+Give examples that show the working as well as the answer, and the model will also work through a new question before answering.
 
-它说明大模型的一部分推理能力已经存在，只是需要合适的方式引出来。后来专门训练的推理模型，也延续了“先想再答”的思路。
+## Why it matters
 
-## 怎么做的
+It shows that some reasoning ability is already present in large models and only needs the right prompt to bring it out. Models later trained specifically to reason follow the same idea of thinking before answering.
 
-普通示例：
+## How it works
 
-```text
-问：小明有 5 个球，又买了 2 罐，每罐 3 个，现在有几个？
-答：11
-```
-
-思维链示例：
+A standard example:
 
 ```text
-问：小明有 5 个球，又买了 2 罐，每罐 3 个，现在有几个？
-答：原来有 5 个。2 罐每罐 3 个，共 6 个。5 + 6 = 11。答案是 11。
+Q: Sam has 5 balls and buys 2 cans of 3 balls each. How many now?
+A: 11
 ```
 
-## 结果
+A chain-of-thought example:
 
-- 在三个大模型上，算术、常识和符号推理都有提升。
-- 540B 参数的模型用 8 个思维链例子，在 GSM8K 上超过了微调过并带验证器的 GPT-3。
+```text
+Q: Sam has 5 balls and buys 2 cans of 3 balls each. How many now?
+A: Sam starts with 5. 2 cans of 3 make 6. 5 + 6 = 11. The answer is 11.
+```
 
-## 局限
+## Results
 
-- 小模型用了可能反而变差。
-- 写出来的步骤不一定是模型真正的计算过程，步骤错了，答案也可能碰巧是对的。
+- Arithmetic, commonsense and symbolic reasoning all improve across three large models.
+- A 540B-parameter model with 8 chain-of-thought examples beats a fine-tuned GPT-3 with a verifier on GSM8K.
+
+## Limits
+
+- Small models can do worse with it.
+- The written steps are not necessarily how the model got there, and wrong steps can still end in the right answer.

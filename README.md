@@ -1,12 +1,13 @@
-# AI Research Index：post 数据库
+# AI Research Index: post database
 
-这个分支只存数据，网站代码在 [`main`](../../tree/main) 分支。格式见 [post-format.md](../../blob/main/docs/post-format.md)。
+This branch holds only data. The site code is on the [`main`](../../tree/main) branch, and the format is described in [post-format.md](../../blob/main/docs/post-format.md).
 
-- `posts/YYYY-MM/DD/<slug>/index.md` 或 `posts/YYYY-MM/DD/<slug>.md`：一篇解读
-- `signals/YYYY-MM/DD.json`：可选的推荐数据
+- `posts/YYYY-MM/DD/<slug>/index.md` or `posts/YYYY-MM/DD/<slug>.md`: one write-up, in English
+- `index.zh.md` or `<slug>.zh.md` next to it: its Chinese translation
+- `signals/YYYY-MM/DD.json`: optional ranking data
 
-带有 `placeholder: true` 的是测试网站用的示例，未经核对。
+Posts with `placeholder: true` are samples for testing the site and have not been checked against the papers.
 
-## 新增 post
+## Adding posts
 
-提交到这个分支后，会自动校验并重新发布网站。本地校验：在 `main` 分支的代码目录里运行 `npm run validate -- <这个分支的目录>`。
+Every push to this branch is validated and then republishes the site. To validate locally, run `npm run validate -- <directory of this branch>` from a checkout of `main`.

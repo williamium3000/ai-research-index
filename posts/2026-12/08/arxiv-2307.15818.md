@@ -2,54 +2,50 @@
 schema: 1
 type: paper
 placeholder: true
-date: 2026-12-08T11:30:00+08:00
-title: 把机器人动作当成一种语言来学
-summary: RT-2 把机器人动作写成文字标记，和网络图文一起训练视觉语言模型，让机器人能听懂训练中没见过的指令。
+title: Teach robot actions as if they were a language
+summary: RT-2 writes robot actions as text tokens and trains a vision-language model on them together with web data, so a robot can follow instructions it never saw in training.
+date: '2026-12-08T11:30:00+08:00'
 channel: robotics
-tags: [RT-2, VLA, 机器人控制]
-highlights:
-  - 动作也写成文字标记，与图文一起训练
-  - 约 6,000 次真机评测
-  - 能执行机器人数据里没有的指令
+tags: [RT-2, VLA, Robot control]
+highlights: ['Actions become text tokens, trained with web data', 'About 6,000 evaluation trials', Follows instructions absent from the robot data]
 source:
   platform: arxiv
-  id: "2307.15818"
+  id: '2307.15818'
   url: https://arxiv.org/abs/2307.15818
-  title: "RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control"
+  title: 'RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control'
   authors: [Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Xi Chen, Krzysztof Choromanski, Tianli Ding, Danny Driess]
-  published: 2023-07-28
+  published: '2023-07-28'
 paper:
   affiliations: [Google DeepMind]
   pdf: https://arxiv.org/pdf/2307.15818
   project: https://robotics-transformer2.github.io
-generator:
-  name: 示例
-  model: claude-opus-5-6
+generator: {name: sample, model: claude-opus-5-6}
 ---
 
-> 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
+> This is a sample write-up for testing the site. AI wrote it from the paper's abstract and general knowledge, without checking the full text. Treat the paper as the authority.
 
-## 一句话讲清楚
 
-既然大模型擅长输出文字，就把机器人的动作也写成文字，让同一个模型既看图说话又控制机械臂。
+## In one sentence
 
-## 为什么重要
+Large models are good at producing text, so write robot actions as text too, and let one model both describe images and control an arm.
 
-机器人数据很贵，网络上的图文却很多。RT-2 把从网络学到的常识带到了机器人控制里，“视觉-语言-动作”（VLA）模型这个名字也由它提出。论文共有 54 位作者，本页只列出前 8 位。
+## Why it matters
 
-## 怎么做的
+Robot data is expensive, while images and text on the web are plentiful. RT-2 brings common sense learned from the web into robot control. The paper also names this class of model: vision-language-action (VLA). It has 54 authors, and only the first 8 are listed here.
 
-1. 从已经训练好的视觉语言模型开始。
-2. 把机械臂的位移、旋转和夹爪开合离散化，写成一串标记。
-3. 用机器人轨迹和视觉问答数据一起微调，避免忘掉网络知识。
+## How it works
 
-## 结果
+1. Start from a vision-language model that is already trained.
+2. Turn the arm's movement, rotation and gripper state into discrete values, written as a string of tokens.
+3. Fine-tune on robot trajectories and visual question answering together, so web knowledge is not forgotten.
 
-- 对没见过的物体，泛化能力明显提高。
-- 能执行训练数据里没有的指令，例如把物体放到某个数字或图标上。
-- 加上思维链后，能做多步判断，例如挑一块石头当临时锤子，或给疲惫的人拿能量饮料。
+## Results
 
-## 局限
+- It generalises clearly better to objects it has not seen.
+- It can follow instructions that are not in the training data, such as placing an object on a particular number or icon.
+- With chain-of-thought it can reason over several steps, such as choosing a rock as an improvised hammer or an energy drink for someone who is tired.
 
-- 它不会学到新的物理动作，只是把已有动作用在新场景里。
-- 模型很大，实时控制的计算成本高。
+## Limits
+
+- It does not learn new physical motions; it applies existing ones in new situations.
+- The model is large, so real-time control is costly to compute.

@@ -26,7 +26,7 @@ jobs:
       - run: npm run validate -- .posts
         env:
           MEDIA_BASE: ${{ vars.MEDIA_BASE }}
-  # 坏 post 会被构建跳过，所以校验失败也照常发布其余内容。
+  # The build skips invalid posts, so a validation failure still publishes the rest.
   deploy:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest

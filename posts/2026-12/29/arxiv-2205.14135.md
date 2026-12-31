@@ -2,59 +2,55 @@
 schema: 1
 type: paper
 placeholder: true
-date: 2026-12-29T14:00:00+08:00
-title: 注意力慢，问题出在搬数据
-summary: FlashAttention 通过分块计算减少 GPU 显存读写，结果和标准注意力完全一致，GPT-2 训练提速 3 倍。
+title: Attention is slow because of data movement
+summary: FlashAttention computes attention in blocks to cut GPU memory traffic. The result is identical to standard attention, and GPT-2 trains 3 times faster.
+date: '2026-12-29T14:00:00+08:00'
 channel: systems
-tags: [FlashAttention, GPU 优化, 长上下文]
-highlights:
-  - 不做近似，只减少显存读写
-  - GPT-2（1K 长度）训练提速 3 倍
-  - Long-Range Arena 提速 2.4 倍
+tags: [FlashAttention, GPU optimisation, Long context]
+highlights: ['No approximation, just less memory traffic', GPT-2 (length 1K) trains 3 times faster, 2.4 times faster on Long-Range Arena]
 source:
   platform: arxiv
-  id: "2205.14135"
+  id: '2205.14135'
   url: https://arxiv.org/abs/2205.14135
-  title: "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness"
+  title: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness'
   authors: [Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré]
-  published: 2022-05-27
+  published: '2022-05-27'
 paper:
   venue: NeurIPS 2022
   affiliations: [Stanford University, University at Buffalo]
   pdf: https://arxiv.org/pdf/2205.14135
   code: https://github.com/Dao-AILab/flash-attention
-generator:
-  name: 示例
-  model: claude-opus-5-6
+generator: {name: sample, model: claude-opus-5-6}
 ---
 
-> 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
+> This is a sample write-up for testing the site. AI wrote it from the paper's abstract and general knowledge, without checking the full text. Treat the paper as the authority.
 
-## 一句话讲清楚
 
-GPU 算得很快，但读写显存慢。FlashAttention 把注意力切成小块，尽量在片上高速缓存里算完，省下大量搬运时间。
+## In one sentence
 
-## 为什么重要
+GPUs compute fast but read and write memory slowly. FlashAttention cuts attention into small blocks and finishes as much as possible in fast on-chip memory.
 
-此前很多工作用近似方法降低计算量，但实际运行往往没有变快。这篇论文指出瓶颈在读写，而不只在计算。
+## Why it matters
 
-## 怎么做的
+Many earlier methods approximated attention to reduce computation, yet often ran no faster in practice. This paper points out that the bottleneck is moving data, not only computing.
 
-- **分块**：把 $Q$、$K$、$V$ 切成能放进 SRAM 的小块，逐块计算 softmax 并累计结果。
-- **不存中间矩阵**：标准做法要把 $N \times N$ 的注意力矩阵写进显存，这里不写，反向传播时再重新计算。
+## How it works
 
-所以它的结果是精确的，额外显存随长度线性增长。
+- **Tiling**: split $Q$, $K$ and $V$ into blocks that fit in SRAM, compute the softmax block by block and accumulate the result.
+- **No stored intermediate matrix**: the usual approach writes the $N \times N$ attention matrix to GPU memory. Here it is never written, and is recomputed in the backward pass.
 
-## 结果
+The result is exact, and extra memory grows linearly with length.
 
-| 场景 | 效果 |
+## Results
+
+| Setting | Effect |
 | --- | --- |
-| BERT-large（512） | 比 MLPerf 1.1 训练纪录快 15% |
-| GPT-2（1K） | 快 3 倍 |
-| Long-Range Arena（1K 到 4K） | 快 2.4 倍 |
-| Path-X（16K） | 准确率 61.4%，首个超过随机水平的 Transformer |
+| BERT-large (512) | 15% faster than the MLPerf 1.1 training record |
+| GPT-2 (1K) | 3 times faster |
+| Long-Range Arena (1K to 4K) | 2.4 times faster |
+| Path-X (16K) | 61.4% accuracy, the first Transformer to beat chance |
 
-## 局限
+## Limits
 
-- 需要针对硬件写底层代码，移植到新硬件要重新优化。
-- 计算量仍随长度平方增长，只是常数小了很多。
+- It needs low-level code written for the hardware, and moving to new hardware means optimising again.
+- Computation still grows with the square of the length; only the constant is much smaller.
