@@ -36,7 +36,7 @@ export interface Post {
   placeholder?: boolean;
   lang?: string;
   highlights?: string[];
-  images: { src: string; caption?: string; width?: number; height?: number }[];
+  images: { src: string; caption?: string; from?: string; license?: string; width?: number; height?: number }[];
   source: { platform: string; id: string; url: string; title: string; authors: string[]; published?: string; license?: string };
   paper?: { venue?: string; affiliations?: string[]; pdf?: string; code?: string; project?: string };
   generator?: { name: string; model?: string };

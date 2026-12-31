@@ -138,6 +138,8 @@ function checkMedia(d, body, ctx, err) {
       d.images.forEach((im, i) => {
         images.push([`images[${i}].src`, im.src]);
         optional(im, `images[${i}].`, 'caption', isStr, 'must be a string');
+        optional(im, `images[${i}].`, 'from', isHttp, 'must be an http(s) link');
+        optional(im, `images[${i}].`, 'license', isHttp, 'must be a licence URL');
         for (const k of ['width', 'height']) optional(im, `images[${i}].`, k, (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
       });
   }

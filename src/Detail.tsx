@@ -29,7 +29,13 @@ function Gallery({ post, item, onAllBroken }: { post: Post; item: RankItem; onAl
           </figure>
         ))}
       </div>
-      {images[at]?.caption && <p className="caption">{images[at].caption}</p>}
+      {(images[at]?.caption || http(images[at]?.from)) && (
+        <p className="caption">
+          {images[at].caption}
+          {http(images[at].from) && <> <a href={images[at].from} target="_blank" rel="noreferrer">{t('imageSource')}</a></>}
+          {http(images[at].license) && <> <a href={images[at].license} target="_blank" rel="noreferrer">{t('imageLicense')}</a></>}
+        </p>
+      )}
       {images.length > 1 && (
         <>
           <span className="count">{at + 1}/{images.length}</span>

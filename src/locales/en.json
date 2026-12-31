@@ -16,7 +16,7 @@
   "undo": "Undo", "gone": "This post does not exist or has been moved",
   "sample": "Sample", "like": "Like", "unlike": "Unlike", "save": "Save", "share": "Share", "hide": "Not for me",
   "etAl": "{name} et al.", "listJoin": ", ", "moreAuthors": "{names} and {n} more", "published": "first public {date}",
-  "figures": "Paper figures", "previous": "Previous image", "next": "Next image", "close": "Close",
+  "figures": "Paper figures", "imageSource": "Source", "imageLicense": "Licence", "previous": "Previous image", "next": "Next image", "close": "Close",
   "similar": "Similar papers", "postLabel": "Paper post", "openFailed": "Could not open this post.",
   "links": "Paper links", "paper": "Paper", "code": "Code", "project": "Project",
   "pending": "The write-up is not ready yet. You can read the paper meanwhile.",

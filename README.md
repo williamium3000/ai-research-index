@@ -54,4 +54,4 @@ Both must be `https` addresses that allow cross-origin reads. When unset, everyt
 
 ## License
 
-The code is MIT licensed. Papers belong to their authors.
+The code is MIT licensed. Papers and their figures belong to their authors; stored figures link to their own licence.

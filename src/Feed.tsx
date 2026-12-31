@@ -8,12 +8,12 @@ import { markShown, toggle, useStore } from './store.ts';
 const PAGE = 24;
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Cover height / width, clamped between 3:4 and 4:3. */
+/** Cover height / width, clamped between 1:2 and 4:3. Most paper figures are wide. */
 export function coverRatio(card: Card, lang: Lang): number {
   const { cover } = cardText(card, lang);
   if (!cover) return [4 / 3, 5 / 4, 1][hash(card.slug) % 3];
   if (!cover.width || !cover.height) return 4 / 3;
-  return Math.min(4 / 3, Math.max(3 / 4, cover.height / cover.width));
+  return Math.min(4 / 3, Math.max(1 / 2, cover.height / cover.width));
 }
 export const postHref = (day: string, slug: string) => `?p=${day}/${encodeURIComponent(slug)}`;
 
@@ -50,7 +50,7 @@ const CardView = memo(function CardView({ item, liked, onOpen, watch }: { item: 
       <a href={postHref(item.day, item.slug)} onClick={open} aria-label={text.title}>
         <div className="cover" style={{ aspectRatio: 1 / coverRatio(card, lang) }}>
           {src && !broken ? (
-            <img src={mediaUrl(src, item.day, item.slug)} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+            <img src={mediaUrl(src, item.day, item.slug)} data-wide={text.cover!.width! > text.cover!.height! || undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
           ) : (
             <TextCover text={text.text ?? text.title} channel={item.channel} />
           )}

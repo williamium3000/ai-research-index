@@ -79,6 +79,13 @@ test('duplicate slugs and aliases are errors', () => {
   assert.match(messages({ [MD]: fm(), 'posts/2026-12/31/arxiv-9999.00001/index.md': other }), /duplicate/);
 });
 
+test('images can name where they came from and their licence', () => {
+  const at = (extra: string) => messages({ [MD]: fm(`images: [{src: "https://example.com/a.png", ${extra}}]`) });
+  assert.equal(at('from: "https://example.com/repo", license: "https://example.com/licence"'), '');
+  assert.match(at('from: repo'), /from must be/);
+  assert.match(at('license: MIT'), /license must be/);
+});
+
 test('skips file checks when images are in object storage', () => {
   const files = { [MD]: fm('cover: a.png') };
   assert.match(messages(files), /not found/);

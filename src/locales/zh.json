@@ -16,7 +16,7 @@
   "undo": "撤销", "gone": "这篇解读不存在，或已被移走",
   "sample": "示例", "like": "点赞", "unlike": "取消点赞", "save": "收藏", "share": "分享", "hide": "不感兴趣",
   "etAl": "{name} 等", "listJoin": "、", "moreAuthors": "{names} 等 {total} 人", "published": "{date} 公开",
-  "figures": "论文图片", "previous": "上一张", "next": "下一张", "close": "关闭",
+  "figures": "论文图片", "imageSource": "图片来源", "imageLicense": "许可", "previous": "上一张", "next": "下一张", "close": "关闭",
   "similar": "相似论文", "postLabel": "论文解读", "openFailed": "没能打开这篇解读。",
   "links": "论文链接", "paper": "原文", "code": "代码", "project": "项目主页",
   "pending": "解读待补充，可以先看原文。",
