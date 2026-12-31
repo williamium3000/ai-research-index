@@ -3,6 +3,19 @@ title: 注意力慢，问题出在搬数据
 summary: FlashAttention 通过分块计算减少 GPU 显存读写，结果和标准注意力完全一致，GPT-2 训练提速 3 倍。
 tags: [FlashAttention, GPU 优化, 长上下文]
 highlights: [不做近似，只减少显存读写, GPT-2（1K 长度）训练提速 3 倍, Long-Range Arena 提速 2.4 倍]
+images:
+- src: fig1-overview.jpg
+  caption: "图 1：存储层级、分块计算过程和 GPT-2 上的耗时"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
+- src: speedup-a100.jpg
+  caption: "A100 上不同序列长度的加速倍数，对比 PyTorch 标准注意力"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
+- src: memory.jpg
+  caption: "不同序列长度下节省的显存倍数"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。

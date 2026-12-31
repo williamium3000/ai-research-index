@@ -3,6 +3,11 @@ title: 听 68 万小时网络音频，练出通用听写
 summary: Whisper 用 68 万小时多语言网络音频做弱监督训练，不用微调就能适应新场景，准确度和稳健性接近人类。
 tags: [Whisper, 语音识别, 弱监督]
 highlights: [68 万小时多语言训练数据, 不微调也能用在新数据集上, 模型和推理代码开源]
+images:
+- src: fig1-overview.png
+  caption: "图 1：训练数据、模型结构和标记格式"
+  from: https://github.com/openai/whisper
+  license: https://github.com/openai/whisper/blob/main/LICENSE
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。

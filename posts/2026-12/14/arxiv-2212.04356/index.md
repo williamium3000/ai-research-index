@@ -7,6 +7,12 @@ summary: Whisper is trained with weak supervision on 680,000 hours of multilingu
 date: '2026-12-14T20:00:00+08:00'
 channel: audio
 tags: [Whisper, Speech recognition, Weak supervision]
+cover: fig1-overview.png
+images:
+- src: fig1-overview.png
+  caption: "Figure 1: training data, model and token format"
+  from: https://github.com/openai/whisper
+  license: https://github.com/openai/whisper/blob/main/LICENSE
 highlights: ['680,000 hours of multilingual training audio', Works on new datasets without fine-tuning, Model and inference code are open]
 source:
   platform: arxiv

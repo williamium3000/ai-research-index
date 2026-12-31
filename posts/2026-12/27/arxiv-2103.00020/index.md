@@ -7,9 +7,12 @@ summary: CLIP trains on 400 million image and text pairs from the web. Without u
 date: '2026-12-27T16:40:00+08:00'
 channel: multimodal
 tags: [CLIP, Contrastive learning, Zero-shot]
-cover: cover.svg
+cover: fig1-overview.png
 images:
-- {src: cover.svg, caption: Image and text similarity within one batch (our own illustration)}
+- src: fig1-overview.png
+  caption: "Figure 1: the training objective and zero-shot classification"
+  from: https://github.com/openai/CLIP
+  license: https://github.com/openai/CLIP/blob/main/LICENSE
 highlights: [Trained on 400 million image and text pairs, 'Zero-shot, it matches ResNet-50 on ImageNet', Tested on more than 30 vision datasets]
 source:
   platform: arxiv

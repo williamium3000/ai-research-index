@@ -7,9 +7,20 @@ summary: LoRA freezes the original model and trains only small low-rank matrices
 date: '2026-12-31T10:30:00+08:00'
 channel: llm
 tags: [LoRA, Parameter-efficient fine-tuning, Low-rank methods]
-cover: cover.svg
+cover: fig2-gpt3.png
 images:
-- {src: cover.svg, caption: The original weights stay frozen; only A and B are trained (our own illustration)}
+- src: fig2-gpt3.png
+  caption: "Figure 2: accuracy against trainable parameters on GPT-3 175B"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
+- src: table3-gpt2.png
+  caption: "Table 3: GPT-2 results on the E2E NLG Challenge"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
+- src: table2-glue.png
+  caption: "Table 2: RoBERTa and DeBERTa results on GLUE"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
 highlights: ['10,000 times fewer trainable parameters', 3 times less GPU memory, No extra latency once the weights are merged]
 source:
   platform: arxiv

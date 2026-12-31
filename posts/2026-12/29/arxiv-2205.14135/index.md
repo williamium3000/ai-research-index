@@ -7,6 +7,20 @@ summary: FlashAttention computes attention in blocks to cut GPU memory traffic. 
 date: '2026-12-29T14:00:00+08:00'
 channel: systems
 tags: [FlashAttention, GPU optimisation, Long context]
+cover: fig1-overview.jpg
+images:
+- src: fig1-overview.jpg
+  caption: "Figure 1: memory hierarchy, block-by-block computation and time on GPT-2"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
+- src: speedup-a100.jpg
+  caption: "Speedup over standard PyTorch attention on an A100, by sequence length"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
+- src: memory.jpg
+  caption: "Memory saved, by sequence length"
+  from: https://github.com/Dao-AILab/flash-attention
+  license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
 highlights: ['No approximation, just less memory traffic', GPT-2 (length 1K) trains 3 times faster, 2.4 times faster on Long-Range Arena]
 source:
   platform: arxiv

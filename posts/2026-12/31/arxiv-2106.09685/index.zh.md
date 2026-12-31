@@ -3,9 +3,19 @@ title: 微调大模型，只动万分之一的参数
 summary: LoRA 冻结原模型，只训练插入的低秩矩阵。在 GPT-3 175B 上，可训练参数减少到万分之一，显存需求降为三分之一。
 tags: [LoRA, 参数高效微调, 低秩分解]
 highlights: ['可训练参数减少 10,000 倍', 显存需求降低 3 倍, 合并权重后推理没有额外延迟]
-cover: cover.zh.svg
 images:
-- {src: cover.zh.svg, caption: 原权重冻结，只训练 A 和 B（自绘示意图）}
+- src: fig2-gpt3.png
+  caption: "图 2：GPT-3 175B 上准确率与可训练参数量的关系"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
+- src: table3-gpt2.png
+  caption: "表 3：GPT-2 在 E2E NLG Challenge 上的结果"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
+- src: table2-glue.png
+  caption: "表 2：RoBERTa 和 DeBERTa 在 GLUE 上的结果"
+  from: https://github.com/microsoft/LoRA
+  license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。

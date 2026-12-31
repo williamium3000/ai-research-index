@@ -3,9 +3,11 @@ title: 没见过标签，也能认出图里是什么
 summary: CLIP 用 4 亿对网络图文训练，不看任何 ImageNet 训练样本，零样本准确率就能追平原版 ResNet-50。
 tags: [CLIP, 对比学习, 零样本]
 highlights: [用 4 亿对图文训练, 零样本追平 ResNet-50 的 ImageNet 准确率, 在 30 多个视觉数据集上评测]
-cover: cover.zh.svg
 images:
-- {src: cover.zh.svg, caption: 一个批次内的图文相似度矩阵（自绘示意图）}
+- src: fig1-overview.png
+  caption: "图 1：训练目标，以及零样本分类的做法"
+  from: https://github.com/openai/CLIP
+  license: https://github.com/openai/CLIP/blob/main/LICENSE
 ---
 
 > 这是用来测试网站的示例解读，由 AI 根据论文摘要和常识写成，没有对照原文全文核对，请以原论文为准。
