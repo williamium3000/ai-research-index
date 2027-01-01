@@ -17,6 +17,7 @@ export function coverRatio(card: Card, lang: Lang): number {
 }
 export const postHref = (slug: string) => `?p=${encodeURIComponent(slug)}`;
 
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
 export function TextCover({ text, area }: { text: string; area: string }) {
   const { area: name } = useI18n();
@@ -54,6 +55,7 @@ const CardView = memo(function CardView({ item, liked, onOpen, watch }: { item: 
           ) : (
             <TextCover text={text.tldr} area={item.area} />
           )}
+          {text.video && <span className="play" role="img" aria-label={t('video')}><Icon name="play" fill />{text.video !== true && clock(text.video)}</span>}
           {card.placeholder && <span className="badge">{t('sample')}</span>}
         </div>
         <h3>{text.title}</h3>

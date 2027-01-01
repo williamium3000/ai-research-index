@@ -8,6 +8,7 @@ const csp = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data:",
+  "media-src 'self' https:",
   "font-src 'self' data:",
   "connect-src 'self' https:",
   "object-src 'none'",

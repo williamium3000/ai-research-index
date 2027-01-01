@@ -6,20 +6,22 @@
 //   content/<slug>.json      post in English, loaded when opened
 //   content/<slug>.zh.json   the same post translated, when it exists
 //   content/<alias>.json     { alias: <slug> }, so links to an alias open the post
-//   content/<slug>/...       local images
+//   content/<slug>/...       local images and videos
 // A shard is one public day (YYYY-MM-DD) for the newest days and one month (YYYY-MM) before that,
 // so indexing old papers does not create a file for every day in history.
 // Environment: POSTS_DIR, CONTENT_BASE, MEDIA_BASE (see README)
 import fs from 'node:fs';
 import path from 'node:path';
 import { imageSize } from 'image-size';
+import { probeMp4 } from './lib/mp4.mjs';
 import { bodyImages, loadPosts, loadSignals, printProblems } from './lib/posts.mjs';
 
 const root = process.env.POSTS_DIR || '.posts';
 const out = process.env.INDEX_OUT || 'public';
 const contentBase = process.env.CONTENT_BASE || '';
 const mediaBase = process.env.MEDIA_BASE || '';
-const PAGES_WARN = 800 * 1024 * 1024;
+const PAGES_LIMIT = 1e9;
+const PAGES_WARN = PAGES_LIMIT / 2; // early, so there is time to move files elsewhere
 
 for (const [k, v] of Object.entries({ CONTENT_BASE: contentBase, MEDIA_BASE: mediaBase }))
   if (v && !/^https:\/\//.test(v)) throw new Error(`${k} must be an https address`);
@@ -53,10 +55,15 @@ function gallery(d, p) {
   return images;
 }
 
+function videos(d, p) {
+  return d.videos?.map((v) => ({ ...v, duration: (mediaBase ? null : probeMp4(path.join(p.dir, v.src))?.duration) || undefined }));
+}
+
 function cardText(d, p) {
   const images = gallery(d, p);
-  const cover = images.find((im) => im.src === d.cover) ?? images[0];
-  return { title: d.title, tldr: d.tldr, cover: cover && { src: cover.src, width: cover.width, height: cover.height } };
+  const clips = videos(d, p);
+  const cover = images.find((im) => im.src === d.cover) ?? images[0] ?? (clips?.length && { src: clips[0].cover, ...sizeOf(p, clips[0].cover) });
+  return { title: d.title, tldr: d.tldr, cover: cover && { src: cover.src, width: cover.width, height: cover.height }, video: clips?.length ? (clips[0].duration ?? true) : undefined };
 }
 
 const DAILY = 45; // must stay longer than the site's month range plus its grace days
@@ -112,11 +119,11 @@ for (const day of days) {
       placeholder: d.placeholder || undefined,
     });
     if (!contentBase || process.env.EMIT_CONTENT) {
-      for (const [suffix, { cover, ...fields }, d2, body] of versions) write(`content/${p.slug}${suffix}.json`, { ...fields, shard: day, images: gallery(d2, p), body });
+      for (const [suffix, { cover, ...fields }, d2, body] of versions) write(`content/${p.slug}${suffix}.json`, { ...fields, shard: day, images: gallery(d2, p), videos: videos(d2, p), body });
       for (const alias of s.aliases ?? []) if (alias.toLowerCase() !== p.slug.toLowerCase()) write(`content/${alias}.json`, { alias: p.slug });
     }
     if (!mediaBase) {
-      const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...bodyImages(body)]).map((x) => path.posix.normalize(x)));
+      const used = new Set(versions.flatMap(([, , v, body]) => [...gallery(v, p).map((i) => i.src), ...(v.videos ?? []).flatMap((x) => [x.src, x.cover]), ...bodyImages(body)]).map((x) => path.posix.normalize(x)));
       for (const src of used) {
         const to = path.join(out, 'content', p.slug, src);
         fs.mkdirSync(path.dirname(to), { recursive: true });
@@ -136,6 +143,7 @@ write('data/manifest.json', {
 });
 
 if (bytes > PAGES_WARN)
-  problems.push({ file: out, level: 'warning', message: `data is ${(bytes / 1e6).toFixed(0)} MB, close to the 1 GB GitHub Pages limit; set CONTENT_BASE and MEDIA_BASE` });
+  problems.push({ file: out, level: 'warning', message: `the site is ${(bytes / 1e6).toFixed(0)} MB, past half of the 1 GB GitHub Pages limit; plan where to move images and videos (MEDIA_BASE)` });
 printProblems(problems);
-console.log(`${days.length} shards, ${[...byDay.values()].reduce((n, l) => n + l.length, 0)} posts, ${(bytes / 1024).toFixed(0)} KB`);
+const total = `${live.length} posts, ${(bytes / 1e6).toFixed(1)} MB of the 1,000 MB GitHub Pages limit (${((bytes / PAGES_LIMIT) * 100).toFixed(1)}%)`;
+console.log(process.env.GITHUB_ACTIONS === 'true' ? `::notice title=Site size::${total}` : total);

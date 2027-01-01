@@ -15,32 +15,44 @@ function Gallery({ post, item, onAllBroken }: { post: Post; item: RankItem; onAl
   const track = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const [broken, setBroken] = useState<string[]>([]);
-  const images = post.images.filter((i) => !broken.includes(i.src));
+  const videos = (post.videos ?? []).filter((v) => !broken.includes(v.src)).map((v) => ({ ...v, video: true as const }));
+  const slides = [...videos, ...post.images.filter((i) => !broken.includes(i.src)).map((i) => ({ ...i, video: false as const }))];
+  const drop = (src: string) => setBroken((b) => [...b, src]);
   useEffect(() => {
-    if (!images.length) onAllBroken();
-  }, [images.length, onAllBroken]);
+    if (!slides.length) onAllBroken();
+  }, [slides.length, onAllBroken]);
+  // A video stops when the reader moves on to another slide.
+  useEffect(() => {
+    track.current?.querySelectorAll('video').forEach((v, i) => i !== at && v.pause());
+  }, [at]);
   const go = (n: number) => track.current?.scrollTo({ left: n * track.current.clientWidth, behavior: 'smooth' });
+  const now = slides[Math.min(at, slides.length - 1)];
+  const caption = now && [now.caption, now.video && t(now.by === 'us' ? 'videoByUs' : 'videoByAuthor')].filter(Boolean).join(' \u00b7 ');
   return (
     <div className="gallery">
-      <div className="track" ref={track} tabIndex={images.length > 1 ? 0 : undefined} role="group" aria-label={t('figures')} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {images.map((im) => (
-          <figure key={im.src}>
-            <img src={mediaUrl(im.src, item.slug)} width={im.width} height={im.height} alt={im.caption ?? ''} referrerPolicy="no-referrer" onError={() => setBroken((b) => [...b, im.src])} />
+      <div className="track" ref={track} tabIndex={slides.length > 1 ? 0 : undefined} role="group" aria-label={t('figures')} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {slides.map((s) => (
+          <figure key={s.src}>
+            {s.video ? (
+              <video src={mediaUrl(s.src, item.slug)} poster={mediaUrl(s.cover, item.slug)} lang={s.lang} controls playsInline preload="none" aria-label={s.caption ?? t('video')} onError={() => drop(s.src)} />
+            ) : (
+              <img src={mediaUrl(s.src, item.slug)} width={s.width} height={s.height} alt={s.caption ?? ''} referrerPolicy="no-referrer" onError={() => drop(s.src)} />
+            )}
           </figure>
         ))}
       </div>
-      {(images[at]?.caption || http(images[at]?.from)) && (
+      {(caption || http(now?.from)) && (
         <p className="caption">
-          {images[at].caption}
-          {http(images[at].from) && <> <a href={images[at].from} target="_blank" rel="noreferrer">{t('imageSource')}</a></>}
-          {http(images[at].license) && <> <a href={images[at].license} target="_blank" rel="noreferrer">{t('imageLicense')}</a></>}
+          {caption}
+          {http(now.from) && <> <a href={now.from} target="_blank" rel="noreferrer">{t(now.video ? 'videoSource' : 'imageSource')}</a></>}
+          {http(now.license) && <> <a href={now.license} target="_blank" rel="noreferrer">{t('imageLicense')}</a></>}
         </p>
       )}
-      {images.length > 1 && (
+      {slides.length > 1 && (
         <>
-          <span className="count">{at + 1}/{images.length}</span>
+          <span className="count">{at + 1}/{slides.length}</span>
           {at > 0 && <button className="nav prev" aria-label={t('previous')} onClick={() => go(at - 1)}><Icon name="left" /></button>}
-          {at < images.length - 1 && <button className="nav next" aria-label={t('next')} onClick={() => go(at + 1)}><Icon name="right" /></button>}
+          {at < slides.length - 1 && <button className="nav next" aria-label={t('next')} onClick={() => go(at + 1)}><Icon name="right" /></button>}
         </>
       )}
     </div>
@@ -172,7 +184,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
   const links = post
     ? ([[t('paper'), s!.url], ['PDF', post.paper?.pdf], [t('code'), post.paper?.code], [t('project'), post.paper?.project]] as const).filter(([, u]) => http(u))
     : [];
-  const pictures = post && post.images.length > 0 && !noImages;
+  const pictures = post && post.images.length + (post.videos?.length ?? 0) > 0 && !noImages;
 
   return (
     <dialog ref={dialog} className="detail" aria-label={post?.title ?? t('postLabel')} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => e.target === dialog.current && onClose()}>

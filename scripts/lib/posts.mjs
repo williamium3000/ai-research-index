@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { load, CORE_SCHEMA } from 'js-yaml';
 import { checkIds } from './ids.mjs';
+import { probeMp4 } from './mp4.mjs';
 
 export const AREAS = JSON.parse(
   fs.readFileSync(new URL('../../shared/areas.json', import.meta.url), 'utf8'),
@@ -15,6 +16,7 @@ const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const IMAGE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ASSET = 5 * 1024 * 1024;
+const MAX_VIDEO = 50 * 1024 * 1024; // GitHub warns above 50 MB and rejects above 100 MB
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim() !== '';
@@ -107,12 +109,12 @@ export function checkPost(d, body, ctx) {
   return { errors, warnings, skip: false };
 }
 
-/** Validates a translation. Only text fields and images can be translated; everything else comes from the English file. */
+/** Validates a translation. Only text fields, images and videos can be translated; everything else comes from the English file. */
 export function checkTranslation(t, body, base, ctx) {
   const errors = [];
   const err = (m) => errors.push(m);
   const strList = (v) => Array.isArray(v) && v.every(isStr);
-  const allowed = ['title', 'tldr', 'abstract', 'tags', 'cover', 'images'];
+  const allowed = ['title', 'tldr', 'abstract', 'tags', 'cover', 'images', 'videos'];
   for (const k of Object.keys(t)) if (!allowed.includes(k)) err(`${k} belongs in the English file`);
   if (!isStr(t.title) || [...t.title].length > 120) err('title is missing or longer than 120 characters');
   if (!isStr(t.tldr) || [...t.tldr].length > 400) err('tldr is missing or longer than 400 characters');
@@ -140,6 +142,22 @@ function checkMedia(d, body, ctx, err) {
         for (const k of ['width', 'height']) optional(im, `images[${i}].`, k, (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
       });
   }
+  if (d.videos != null) {
+    if (!Array.isArray(d.videos) || d.videos.length > 3 || !d.videos.every(isObj)) err('videos must be a list of at most 3 {src, cover, by, caption?} items');
+    else
+      d.videos.forEach((v, i) => {
+        const name = `videos[${i}].`;
+        const problem = checkVideo(v.src, ctx);
+        if (problem) err(`${name}src: ${problem}`);
+        images.push([`${name}cover`, v.cover]);
+        if (!['author', 'us'].includes(v.by)) err(`${name}by must be author or us`);
+        if (v.by === 'author' && !isHttp(v.from)) err(`${name}from must be the http(s) address the authors published the video at`);
+        if (v.by !== 'author') optional(v, name, 'from', isHttp, 'must be an http(s) link');
+        optional(v, name, 'caption', isStr, 'must be a string');
+        optional(v, name, 'license', isHttp, 'must be a licence URL');
+        optional(v, name, 'lang', (l) => isStr(l) && /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(l), 'must be a language code such as en or zh');
+      });
+  }
   for (const src of bodyImages(body)) images.push(['body image', src]);
   for (const [where, src] of images) {
     const problem = checkImage(src, ctx);
@@ -147,17 +165,31 @@ function checkMedia(d, body, ctx, err) {
   }
 }
 
-function checkImage(src, { dir, remoteMedia }) {
-  if (!isStr(src)) return 'must be an image path';
-  if (/^(https?:)?\/\//i.test(src)) return `${src} is on another site; save the image in the post folder`;
+const checkImage = (src, ctx) => checkFile(src, ctx, 'image', IMAGE, MAX_ASSET);
+
+function checkVideo(src, ctx) {
+  const problem = checkFile(src, ctx, 'video', /\.mp4$/i, MAX_VIDEO);
+  if (problem || ctx.remoteMedia) return problem;
+  const v = probeMp4(path.join(ctx.dir, src));
+  if (!v) return `${src} is not a readable MP4`;
+  if (v.codec !== 'h264') return `${src} must use H.264, not ${v.codec}`;
+  if (Math.min(v.width, v.height) > 720) return `${src} is ${v.width}x${v.height}; the limit is 720p`;
+  if (!v.fastStart) return `${src} cannot play before it is fully downloaded; encode it with -movflags +faststart`;
+  return null;
+}
+
+/** Shared by images and videos: a file of an allowed format and size inside the post folder. */
+function checkFile(src, { dir, remoteMedia }, kind, format, max) {
+  if (!isStr(src)) return `must be the path of ${kind === 'image' ? 'an image' : 'a video'}`;
+  if (/^(https?:)?\/\//i.test(src)) return `${src} is on another site; save the ${kind} in the post folder`;
   if (/^[a-z][a-z0-9+.-]*:|^[\\/]|\\/i.test(src)) return `${src} is not a relative path`;
-  if (!IMAGE.test(src)) return `${src} is not a supported image format`;
+  if (!format.test(src)) return `${src} is not a supported ${kind} format`;
   if (path.posix.normalize(src).startsWith('..')) return `${src} points outside the folder`;
   if (remoteMedia) return null;
   const file = path.join(dir, src);
   if (!fs.existsSync(file)) return `${src} not found`;
   if (fs.lstatSync(file).isSymbolicLink() || !fs.realpathSync(file).startsWith(fs.realpathSync(dir) + path.sep)) return `${src} must not be a symbolic link`;
-  if (fs.statSync(file).size > MAX_ASSET) return `${src} is larger than 5 MB`;
+  if (fs.statSync(file).size > max) return `${src} is larger than ${max / 1024 / 1024} MB`;
   return null;
 }
 

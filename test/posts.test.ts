@@ -22,7 +22,7 @@ ${source}
 ---
 Body
 `;
-function repo(files: Record<string, string>) {
+function repo(files: Record<string, string | Buffer>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'posts-'));
   for (const [f, text] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
@@ -32,7 +32,7 @@ function repo(files: Record<string, string>) {
 }
 const DIR = 'posts/arxiv-2412.01230';
 const MD = `${DIR}/index.md`;
-const messages = (files: Record<string, string>, opts = {}) => loadPosts(repo(files), opts).problems.map((p) => p.message).join('\n');
+const messages = (files: Record<string, string | Buffer>, opts = {}) => loadPosts(repo(files), opts).problems.map((p) => p.message).join('\n');
 
 test('reads a post folder with and without images', () => {
   assert.equal(loadPosts(repo({ [MD]: fm() })).posts.length, 1);
@@ -109,6 +109,44 @@ test('rejects images on other sites', () => {
     assert.match(messages({ [MD]: fm(`images: [{src: "${url}", from: "https://example.com"}]`) }, opts), /on another site/);
     assert.match(messages({ [MD]: `${fm()}\n![a](${url})\n` }, opts), /on another site/);
   }
+});
+
+test('checks videos', () => {
+  const box = (type: string, ...parts: Buffer[]) => {
+    const body = Buffer.concat(parts);
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(body.length + 8);
+    head.write(type, 4, 'latin1');
+    return Buffer.concat([head, body]);
+  };
+  const mp4 = ({ codec = 'avc1', width = 1280, height = 720, late = false } = {}) => {
+    const mvhd = Buffer.alloc(100);
+    mvhd.writeUInt32BE(1000, 12);
+    mvhd.writeUInt32BE(65_000, 16);
+    const entry = Buffer.alloc(78);
+    entry.writeUInt16BE(width, 24);
+    entry.writeUInt16BE(height, 26);
+    const moov = box('moov', box('mvhd', mvhd), box(codec, entry));
+    const mdat = box('mdat', Buffer.alloc(64));
+    return Buffer.concat([box('ftyp', Buffer.from('isom')), ...(late ? [mdat, moov] : [moov, mdat])]);
+  };
+  const at = (file: Buffer | null, over: object = {}, opts = {}) => {
+    const v = { src: 'a.mp4', cover: 'a.png', by: 'us', ...over };
+    return messages({ [MD]: fm(`videos: [${JSON.stringify(v)}]`), [`${DIR}/a.png`]: 'x', ...(file && { [`${DIR}/a.mp4`]: file }) }, opts);
+  };
+  assert.equal(at(mp4()), '');
+  assert.equal(at(mp4({ width: 720, height: 1280 }), { by: 'author', from: 'https://example.com/v', lang: 'zh', caption: 'C' }), '');
+  assert.equal(at(null, {}, { remoteMedia: true }), '');
+  assert.match(at(null), /not found/);
+  assert.match(at(Buffer.from('nope')), /not a readable MP4/);
+  assert.match(at(mp4({ codec: 'hvc1' })), /must use H.264/);
+  assert.match(at(mp4({ width: 1920, height: 1080 })), /limit is 720p/);
+  assert.match(at(mp4({ late: true })), /faststart/);
+  assert.match(at(Buffer.alloc(50 * 1024 * 1024 + 1)), /larger than 50 MB/);
+  assert.match(at(mp4(), { src: 'https://example.com/a.mp4' }), /on another site/);
+  assert.match(at(mp4(), { cover: undefined }), /cover: must be/);
+  assert.match(at(mp4(), { by: 'them' }), /by must be/);
+  assert.match(at(mp4(), { by: 'author' }), /from must be/);
 });
 
 test('skips file checks when images are in object storage', () => {

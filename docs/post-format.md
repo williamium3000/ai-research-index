@@ -98,7 +98,7 @@ Before adding a post, work out every id the original has, lower their case and l
 
 The English file, `index.md`, is required and holds all the metadata. A translation sits next to it with the language before `.md`: `index.zh.md`. Supported translations: `zh`.
 
-A translation's frontmatter holds only text and images. Any other field is an error, so facts such as dates and links exist once:
+A translation's frontmatter holds only text, images and videos. Any other field is an error, so facts such as dates and links exist once:
 
 | Field | Required | Notes |
 | --- | --- | --- |
@@ -106,6 +106,7 @@ A translation's frontmatter holds only text and images. Any other field is an er
 | `abstract` | No | A translation of the original's abstract |
 | `tags` | No | Same number and order as the English tags. Ranking always uses the English ones |
 | `cover`, `images` | No | Only when the images contain text. Replaces the English list, for example with `cover.zh.png` |
+| `videos` | No | Videos in the translation's language. Replaces the English list |
 
 Missing optional fields fall back to English. The body is required. Readers who choose a language a post does not have see the English version with a note. A broken translation is reported and dropped, and the English post is still published.
 
@@ -198,6 +199,7 @@ The body starts here.
 | `tags` | No | List of strings | At most 8, without `#`. **The first is the main tag**: the feed keeps posts with the same main tag apart, so make it specific and avoid broad words such as "Deep learning" |
 | `cover` | No | Image path | Card cover. Defaults to the first of `images`; with neither, the site makes a text cover |
 | `images` | No | List of `{src, from, caption?, license?, width?, height?}` | Gallery in the detail view, at most 18. `from` is the page or PDF the image was taken from and `license` its licence address; both are linked under the image. The cover is added in front if it is not listed |
+| `videos` | No | List of videos | Explainer videos, at most 3; see "Videos" |
 | `placeholder` | No | Boolean | `true` marks sample or unchecked content, which the site labels clearly |
 | `draft` | No | Boolean | `true` means validated but not published |
 | `generator` | No | `{name, model?}` | What wrote the post; shown at the end of it |
@@ -248,6 +250,41 @@ Unknown fields are ignored, so the engine can add its own.
 - The authors' official code repository sometimes carries the same figure under an open licence. When that licence asks for its notice to be kept, as MIT and BSD do, save the licence text in the post folder as `LICENSE.figures.txt`.
 - Supported formats: `png jpg jpeg webp gif avif svg`. Each file can be up to 5 MB; keep the long side under 2000px.
 - On cards, tall covers are cropped to 4:3. Wide covers are shown whole on white, in a box up to twice as wide as it is tall. Prefer the least wide of the main figures as the cover.
+
+## Videos
+
+Explainer videos, published by the authors or made by us. They play in the gallery, before the images, and the card shows a play mark. Nothing loads until the reader presses play.
+
+```yaml
+videos:
+  - src: talk.mp4
+    cover: talk-cover.webp
+    by: author
+    lang: en
+    caption: The authors explain the method in five minutes
+    from: https://example.com/original-video
+    license: https://creativecommons.org/licenses/by/4.0/
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `src` | Yes | Path of the MP4, relative to `index.md` |
+| `cover` | Yes | Path of an image to show before playing, under the same rules as other images. It is also the card cover when the post has no image |
+| `by` | Yes | `author` when the authors published it, `us` when we made it |
+| `from` | For `author` | Address the authors published it at |
+| `license` | No | Its licence address when known |
+| `lang` | No | Spoken language, such as `en` or `zh` |
+| `caption` | No | One line shown under the video |
+
+- **Save every video as our own file**, in the post folder. Links to videos on other sites and embedded players are errors.
+- MP4 with H.264 video and AAC audio, at most 720p and **50 MB**. GitHub rejects files over 100 MB.
+- The index must come first in the file, so playback starts before the download ends. This command meets every rule except the size, which depends on the length:
+
+  ```bash
+  ffmpeg -i input.mov -vf "scale='if(gt(iw,ih),-2,min(720,iw))':'if(gt(iw,ih),min(720,ih),-2)'" -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart talk.mp4
+  ```
+
+- Replacing or deleting a video does not shrink the repository, because git keeps the old file. Encode it right before the first push.
 
 ## Ranking data
 

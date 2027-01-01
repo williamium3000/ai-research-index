@@ -45,11 +45,11 @@ The recommender is in [`src/rec.ts`](src/rec.ts):
 
 A push to `main` or `posts` republishes the site to GitHub Pages. Before the first deploy, set Source to **GitHub Actions** in Settings → Pages.
 
-GitHub Pages sites are limited to 1 GB. As content grows, images and bodies can move to object storage. Set these under Settings → Secrets and variables → Actions → Variables:
+GitHub Pages sites are limited to 1 GB. Every build reports the total and warns from 500 MB. As content grows, images, videos and bodies can move to object storage. Set these under Settings → Secrets and variables → Actions → Variables:
 
 | Variable | Effect |
 | --- | --- |
-| `MEDIA_BASE` | Image address. The site reads `<MEDIA_BASE>/<slug>/<relative path>`, and images are no longer bundled |
+| `MEDIA_BASE` | Image and video address. The site reads `<MEDIA_BASE>/<slug>/<relative path>`, and these files are no longer bundled |
 | `CONTENT_BASE` | Body address. The site reads `<CONTENT_BASE>/<slug>.json` and `<slug>.zh.json`. Generate the files to upload with `EMIT_CONTENT=1 INDEX_OUT=<directory> npm run index` |
 
 Both must be `https` addresses that allow cross-origin reads. When unset, everything is published with the site.

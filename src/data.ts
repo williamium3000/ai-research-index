@@ -13,6 +13,7 @@ interface CardText {
   title: string;
   tldr: string;
   cover?: { src: string; width?: number; height?: number };
+  video?: number | true; // length in seconds when known
   tags?: string[];
 }
 export interface Card extends CardText {
@@ -37,6 +38,7 @@ export interface Post {
   placeholder?: boolean;
   lang?: string;
   images: { src: string; caption?: string; from?: string; license?: string; width?: number; height?: number }[];
+  videos?: { src: string; cover: string; by: 'author' | 'us'; caption?: string; lang?: string; from?: string; license?: string; duration?: number }[];
   source: { platform: string; id: string; url: string; title: string; authors: string[]; updated?: string; version?: number; license?: string };
   paper?: { venue?: string; affiliations?: string[]; pdf?: string; code?: string; project?: string };
   generator?: { name: string; model?: string };
