@@ -12,18 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
-          persist-credentials: false
-      - uses: actions/checkout@v7
-        with:
-          path: .posts
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run validate -- .posts
+      - run: node format/checksums.mjs --local
+      - run: node --test "format/test/*.test.mjs"
+      - run: node format/validate.mjs
         env:
           MEDIA_BASE: ${{ vars.MEDIA_BASE }}
   # The build skips invalid posts, so a validation failure still publishes the rest.

@@ -1,0 +1,15 @@
+{
+ "areas.json": "95dbc733dccf6d7acd1bf36d77d89ea262833b58dfd47be5672fdd872ea756ef",
+ "checksums.mjs": "c5f5f86db341f8a15060f174204b08a40b0ab8a8f195efe97329d2d3a9951584",
+ "id-examples.json": "425ef4facde7d0ddc289150b6e469d5d743dfc728a4b966e24678efd1f436c9a",
+ "ids.mjs": "0228fbd76ea130472e1225cad30f6d7ba68acb38d0b0cb77ed5e7b7a1600d7b5",
+ "lib/ids.mjs": "6be9377f47768b8f43459009df0af3e62e5426e273fd85d8ab1733597fb37ed0",
+ "lib/mp4.mjs": "a3f1b1362df3bddc12a74205257b96337cb1b1e942347e6f742d1d1ebcc4c24f",
+ "lib/posts.mjs": "7bdb827df9194a9f18ecbcea9e1f7a627d37fc5c959219cbd7dfe144326a3ac7",
+ "post-format.md": "7a294e68bba01087dfd1975ed308b99549055095424c652b711405ef56e10ddd",
+ "test/ids.test.mjs": "fda85d644d2aeace50742c49eb84e8a59276074f0d7d92c854203a0bee9a06cb",
+ "test/posts.test.mjs": "affe188c0626254b91f44c5b609e167648b844cdfa986ba658aef3fe519bc599",
+ "validate.mjs": "f6b7565f3bc0d2cf40a8a1251e7d4b7481f4cd3a35357f67ac1547603b5a40a5",
+ "vendor/js-yaml.LICENSE": "a07bc24468b9654ce76a547d47a2db282d07733b715db4c73a98bd63961f9550",
+ "vendor/js-yaml.mjs": "bb5732795157f54b4a0ecd6b32ebfb57a7f49083b95b542bd6d066f3cab58194"
+}
