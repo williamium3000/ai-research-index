@@ -5,7 +5,7 @@ This branch holds only data. The site code is on the [`main`](../../tree/main) b
 - `posts/<id>/`: one folder per post, named by its unique id, such as `arxiv-1706.03762`
   - `index.md`: the write-up in English
   - `index.zh.md`: its Chinese translation
-  - images, if any
+  - images and videos, if any
 - `signals/YYYY-MM/DD.json`: optional ranking data
 
 Posts with `placeholder: true` are samples for testing the site and have not been checked against the papers.
