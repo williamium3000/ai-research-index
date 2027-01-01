@@ -90,7 +90,7 @@ test('rejects the old layout with date folders', () => {
 
 test('a paper on arXiv must live under its arXiv id', () => {
   const other = fm('', '  aliases: [arxiv-2412.01230]').replace('platform: arxiv', 'platform: openreview').replace('id: "2412.01230"', 'id: AbC');
-  assert.match(messages({ 'posts/openreview-AbC/index.md': other }), /must use its arXiv id/);
+  assert.match(messages({ 'posts/openreview-AbC/index.md': other }), /must use its arxiv id/);
 });
 
 test('duplicate slugs and aliases are errors', () => {
@@ -135,9 +135,25 @@ test('reads translations and keeps English when one is bad', () => {
 });
 
 test('reserved types only warn', () => {
-  const r = loadPosts(repo({ [MD]: fm().replace('type: paper', 'type: dataset') }));
+  const r = loadPosts(repo({ 'posts/hf-org--name/index.md': fm().replace('type: paper', 'type: dataset').replace('platform: arxiv', 'platform: hf').replace('id: "2412.01230"', 'id: org/name') }));
   assert.equal(r.posts.length, 0);
   assert.equal(r.problems[0].level, 'warning');
+});
+
+test('ids.json covers drafts, broken posts, reserved types and aliases', () => {
+  const { ids } = loadPosts(repo({
+    [MD]: fm('draft: true', '  aliases: [openreview-AbC]'),
+    'posts/arxiv-2412.00002/index.md': fm('cover: gone.png').replace('2412.01230"', '2412.00002"'),
+    'posts/hf-Org--name/index.md': fm().replace('type: paper', 'type: dataset').replace('platform: arxiv', 'platform: hf').replace('id: "2412.01230"', 'id: Org/name'),
+    'posts/arxiv-2412.00003/index.md': 'bad',
+  }));
+  assert.deepEqual(ids, {
+    'arxiv-2412.00002': 'arxiv-2412.00002',
+    'arxiv-2412.00003': 'arxiv-2412.00003',
+    'arxiv-2412.01230': 'arxiv-2412.01230',
+    'hf-org--name': 'hf-Org--name',
+    'openreview-abc': 'arxiv-2412.01230',
+  });
 });
 
 test('ignores image syntax inside code', () => {

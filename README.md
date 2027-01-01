@@ -23,7 +23,7 @@ npm run posts     # check out the posts branch into .posts/
 npm run dev
 ```
 
-Other commands: `npm test`, `npm run build`, `npm run validate -- .posts`.
+Other commands: `npm test`, `npm run build`, `npm run validate -- .posts`, `npm run -s ids -- .posts`.
 
 ## How it works
 

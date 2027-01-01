@@ -1,0 +1,77 @@
+[
+  {
+    "url": "https://example.com/post-name",
+    "clean": "example.com/post-name",
+    "slug": "web-example.com-post-name-b00555f0"
+  },
+  {
+    "url": "http://www.Example.com/post-name/?utm_source=x#top",
+    "clean": "example.com/post-name",
+    "slug": "web-example.com-post-name-b00555f0"
+  },
+  {
+    "url": "https://example.com/blog/Post-Name?id=3",
+    "clean": "example.com/blog/Post-Name?id=3",
+    "slug": "web-example.com-post-name-7314ea67"
+  },
+  {
+    "url": "https://example.com/blog/index.html",
+    "clean": "example.com/blog",
+    "slug": "web-example.com-blog-a2db95cf"
+  },
+  {
+    "url": "https://example.com/blog/",
+    "clean": "example.com/blog",
+    "slug": "web-example.com-blog-a2db95cf"
+  },
+  {
+    "url": "https://example.com",
+    "clean": "example.com",
+    "slug": "web-example.com-page-a379a6f6"
+  },
+  {
+    "url": "https://example.com/p?b=2&a=1&fbclid=z&REF=q",
+    "clean": "example.com/p?a=1&b=2",
+    "slug": "web-example.com-p-671fc805"
+  },
+  {
+    "url": "https://example.com/a/../%7Euser/my%2dpage.html",
+    "clean": "example.com/~user/my-page.html",
+    "slug": "web-example.com-my-page-a51ca0c0"
+  },
+  {
+    "url": "https://example.com/caf%c3%a9-notes",
+    "clean": "example.com/caf%C3%A9-notes",
+    "slug": "web-example.com-caf-notes-c0ee34b0"
+  },
+  {
+    "url": "https://example.com/café-notes",
+    "clean": "example.com/caf%C3%A9-notes",
+    "slug": "web-example.com-caf-notes-c0ee34b0"
+  },
+  {
+    "url": "https://example.com/%E8%AE%BA",
+    "clean": "example.com/%E8%AE%BA",
+    "slug": "web-example.com-page-1f5a80f8"
+  },
+  {
+    "url": "https://example.com:8080/x_y",
+    "clean": "example.com:8080/x_y",
+    "slug": "web-example.com-8080-x-y-7ac0f91b"
+  },
+  {
+    "url": "https://example.com/search?q=a+b",
+    "clean": "example.com/search?q=a%20b",
+    "slug": "web-example.com-search-65a7fecf"
+  },
+  {
+    "url": "https://example.com/a-very-long-title-that-keeps-going-and-going-for-ever",
+    "clean": "example.com/a-very-long-title-that-keeps-going-and-going-for-ever",
+    "slug": "web-example.com-a-very-long-title-that-keeps-going-and-g-fce30205"
+  },
+  {
+    "url": "https://example.com/?p=12",
+    "clean": "example.com?p=12",
+    "slug": "web-example.com-page-29464258"
+  }
+]

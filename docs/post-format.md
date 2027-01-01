@@ -25,12 +25,74 @@ signals/
 - Every post is a folder, with or without images, directly under `posts/`. A loose md file is an error.
 - Paths and addresses hold no dates. Dates are only in the frontmatter, so a date that changes can never create a second copy.
 - Folders do not say what type a post is. That is only in the `type` field, so the two can never disagree.
-- The **slug** is the post's unique id: `<platform>-<id on that platform>`; see "Content types". Allowed characters are `A-Z a-z 0-9 . _ -`, starting with a letter or digit.
-- A `/` in the id becomes `--` in the slug, while `source.id` keeps the original. The old arXiv id `cs/0112017` has the slug `arxiv-cs--0112017`.
-- Slugs are unique across `posts/`, ignoring case. The address is `/?p=<slug>`, for example `/?p=arxiv-1706.03762`. An alias in the address opens the same post. To check whether something is already indexed, look at slugs, then `source.aliases`, then `source.url`.
-- **A paper that is on arXiv always uses its arXiv id**, wherever else it appears. Its OpenReview, DOI and other ids go in `source.aliases`.
-- If a paper reaches arXiv after it was indexed under another id, rename the folder to the arXiv id and add the old id to `source.aliases`. Old links keep working.
+- The **slug** is the post's unique id; see "Ids".
+- Slugs are unique across `posts/`, ignoring case. The address is `/?p=<slug>`, for example `/?p=arxiv-1706.03762`. An alias in the address opens the same post.
 - arXiv slugs and `source.id` have no version (`v2`). For a new version, edit the same folder and set `source.version` and `source.updated`. Leave `source.published` alone, so the paper does not return to the feed as new.
+
+## Ids
+
+A post's id is `<platform>-<id on that platform>`. It is the folder name, and `source.platform` and `source.id` hold the two parts. Use the first platform in the row that the original is on:
+
+| Content | Platforms, in order | `source.id` | Folder name |
+| --- | --- | --- | --- |
+| Paper | `arxiv` | `1706.03762`, `cs/0112017` | `arxiv-1706.03762`, `arxiv-cs--0112017` |
+| | `openreview` | Forum id | `openreview-AbC123` |
+| | `doi` | DOI in lower case | `doi-10.1000--xyz123` |
+| | `web` | See "Web ids" | `web-example.com-post-name-b00555f0` |
+| Dataset or benchmark | `hf` | `org/name` | `hf-org--name` |
+| | `github` | `owner/repo` in lower case | `github-owner--repo` |
+| | `web` | See "Web ids" | |
+| Blog post and anything else | `web` | See "Web ids" | |
+| X post | `x` | Numeric post id | `x-1234567890` |
+
+- **A paper that is on arXiv always uses its arXiv id**, wherever else it appears. A DOI that starts with `10.48550/arxiv.` is an arXiv id.
+- Ids on other platforms go in `source.aliases`, written like folder names.
+- If a better platform appears later, such as arXiv for a paper indexed under OpenReview, rename the folder and add the old id to `source.aliases`. Old links keep working.
+- In a folder name, `/` becomes `--`. Any other character outside `A-Z a-z 0-9 . _ -` becomes `_` and two lower-case hex digits for each of its UTF-8 bytes, so `(` becomes `_28`.
+- Old arXiv ids have no subject class: `math/0309136`, not `math.GT/0309136`.
+
+### Web ids
+
+`source.id` is `<domain>-<short title>-<hash>`. It depends only on the address, so the same page always gets the same id, even if its title is edited. `source.url` is the page's own canonical address when it declares one on the same domain, otherwise the address after redirects.
+
+**Clean the address**, in this order:
+
+1. Parse it as browsers do ([WHATWG URL](https://url.spec.whatwg.org/)). This lowers the case of the host, encodes non-ASCII characters and resolves `..`.
+2. Drop the scheme, user name, password, default port and fragment, and a leading `www.`.
+3. In the path and query, decode escapes of `A-Z a-z 0-9 . _ ~ -` and write other escapes in upper case. In the query, `+` becomes `%20`.
+4. Remove a final `/index.html`, `/index.htm` or `/index.php` from the path, then all trailing slashes. Otherwise the case of the path is kept.
+5. Split the query on `&`. Drop empty parts and these parameters, ignoring case: `utm_*`, `fbclid`, `gclid`, `dclid`, `gbraid`, `wbraid`, `msclkid`, `yclid`, `igshid`, `mc_cid`, `mc_eid`, `_hsenc`, `_hsmi`, `ref`, `ref_src`. Sort the rest by byte order and join them with `&`.
+6. The result is host, then path, then `?` and the query if any is left: `example.com/blog/Post-Name?id=3`.
+
+**Build the id:**
+
+- **Domain**: the host from the cleaned address. Characters outside `a-z 0-9 . -` become `-`.
+- **Short title**: the last segment of the cleaned path, without a final `.html`, `.htm`, `.php`, `.asp`, `.aspx`, `.md` or `.pdf`. Lower its case, turn escapes and every run of characters outside `a-z 0-9` into one `-`, trim `-` from both ends, and keep the first 40 characters, without a trailing `-`. If nothing is left, use `page`.
+- **Hash**: the first 8 hex digits of the SHA-256 of the cleaned address in UTF-8.
+
+`npm run -s ids -- --url <address>` prints the folder name for an address. Other implementations must pass the cases in [`shared/id-examples.json`](../shared/id-examples.json).
+
+### ids.json
+
+`ids.json` maps every id and alias, in lower case, to the folder that holds the post:
+
+```json
+{
+  "arxiv-1706.03762": "arxiv-1706.03762",
+  "openreview-abc123": "arxiv-1706.03762"
+}
+```
+
+It is generated from all folders, including drafts, reserved types and posts with errors, and is never edited by hand. Get it in either of two ways:
+
+- From the site, as of the last deploy: `https://williamium3000.github.io/ai-research-index/data/ids.json`
+- From a checkout of the `posts` branch, always current: `npm run -s ids -- <directory> > ids.json`
+
+Before adding a post, work out every id the original has, lower their case and look each one up:
+
+1. **Found**: update that folder, and add any new ids to its `source.aliases`.
+2. **Not found**: compare title and authors with existing posts. If they match, update that post and add the new id as an alias, or rename the folder when the new id is on a better platform.
+3. **No match**: create a folder.
 
 ## Languages
 
@@ -56,8 +118,8 @@ Apart from translation files, everything on both branches is in English.
 | `type` | Content | Example slug | Status |
 | --- | --- | --- | --- |
 | `paper` | Paper | `arxiv-1706.03762`, `openreview-AbC123` | Supported |
-| `dataset` | Dataset | `hf-org--name` | Reserved |
-| `blog` | Blog post | `blog-example.com-post-name` | Reserved |
+| `dataset` | Dataset or benchmark | `hf-org--name` | Reserved |
+| `blog` | Blog post | `web-example.com-post-name-b00555f0` | Reserved |
 | `x` | X post | `x-<numeric post id>` | Reserved |
 
 Frontmatter has three layers, and a new type only touches the third:
@@ -146,8 +208,8 @@ The body starts here.
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `platform` | Yes | Lower case and equal to the slug prefix, such as `arxiv`, `openreview`, `hf`, `blog` or `x` |
-| `id` | Yes | Id on that platform. **Must be quoted**, or YAML reads `2412.01230` as a number and drops the final 0. Where there is no natural id, as with blogs, use the slug without its platform prefix |
+| `platform` | Yes | `arxiv`, `openreview`, `doi`, `hf`, `github`, `x` or `web`; see "Ids" |
+| `id` | Yes | Id on that platform. **Must be quoted**, or YAML reads `2412.01230` as a number and drops the final 0. For `web`, see "Web ids" |
 | `url` | Yes | Main page of the original, `http(s)`, without tracking parameters |
 | `title` | Yes | Original title. Leave out for `x` |
 | `authors` | Yes | Authors or publishers in order, at least one. Leave out for `x` |

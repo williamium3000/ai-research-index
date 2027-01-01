@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, CORE_SCHEMA } from 'js-yaml';
+import { checkIds } from './ids.mjs';
 
 export const CHANNELS = JSON.parse(
   fs.readFileSync(new URL('../../shared/channels.json', import.meta.url), 'utf8'),
@@ -61,7 +62,7 @@ export function checkPost(d, body, ctx) {
   if (!SLUG.test(ctx.slug)) err(`slug "${ctx.slug}" has characters that are not allowed`);
   if (d.schema !== 1) err('schema must be 1');
   if (!SUPPORTED_TYPES.has(d.type)) {
-    if (RESERVED_TYPES.has(d.type)) return { errors, warnings: [`type ${d.type} is not supported yet and will not be published`], skip: true };
+    if (RESERVED_TYPES.has(d.type)) return { errors: isObj(d.source) ? checkIds(d.type, d.source, ctx.slug) : ['missing source'], warnings: [`type ${d.type} is not supported yet and will not be published`], skip: true };
     err(`invalid type: ${d.type}`);
   }
   if (!isStr(d.title)) err('missing title');
@@ -82,13 +83,7 @@ export function checkPost(d, body, ctx) {
   const s = d.source;
   if (!isObj(s)) err('missing source');
   else {
-    if (!isStr(s.platform)) err('missing source.platform');
-    if (typeof s.id === 'number') err('source.id must be quoted, or trailing zeros are lost');
-    else if (!isStr(s.id)) err('missing source.id');
-    else if (isStr(s.platform) && ctx.slug.toLowerCase() !== `${s.platform}-${s.id.replaceAll('/', '--')}`.toLowerCase())
-      err(`slug should be ${s.platform}-${s.id.replaceAll('/', '--')}`);
-    if (s.platform === 'arxiv' && /v\d+$/i.test(String(s.id))) err('source.id must not include the arXiv version; put it in source.version');
-    if (d.type === 'paper' && s.platform !== 'arxiv' && Array.isArray(s.aliases) && s.aliases.some((a) => /^arxiv-/i.test(a))) err('a paper that is on arXiv must use its arXiv id; list this id in source.aliases instead');
+    checkIds(d.type, s, ctx.slug).forEach(err);
     if (!isHttp(s.url)) err('source.url must be an http(s) link');
     if (!isStr(s.title)) err('missing source.title');
     if (!strList(s.authors) || s.authors.length === 0) err('source.authors needs at least one author, all strings');
@@ -172,12 +167,18 @@ const dirs = (p) => fs.readdirSync(p, { withFileTypes: true }).sort((a, b) => a.
 /** The day a post counts as: when the original was first made public, not when it was indexed. */
 export const publicDay = (d) => d.source.published ?? d.date.slice(0, 10);
 
-/** Walks posts/<slug> and returns { posts, problems }. problems: { file, level, message } */
+/**
+ * Walks posts/<slug> and returns { posts, problems, ids }. problems: { file, level, message }
+ * ids maps every id and alias, in lower case, to its folder. It covers drafts, reserved types and posts
+ * with errors too, because whoever adds posts must not create a second folder for any of them.
+ */
 export function loadPosts(root, { remoteMedia = false } = {}) {
   const base = path.join(root, 'posts');
   if (!fs.existsSync(base)) throw new Error(`${root} has no posts directory`);
   const posts = [];
   const problems = [];
+  const folders = {};
+  const aliases = {};
   const report = (file, level, message) => problems.push({ file: path.relative(root, file), level, message });
 
   for (const entry of dirs(base)) {
@@ -189,9 +190,11 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
     }
     const slug = entry.name;
     const file = path.join(full, 'index.md');
+    folders[slug.toLowerCase()] ??= slug;
     try {
       if (!fs.existsSync(file) || !fs.lstatSync(file).isFile()) throw new Error('the folder has no index.md; posts go directly under posts/<id>/');
       const { data, body } = splitFrontmatter(fs.readFileSync(file, 'utf8'));
+      for (const a of Array.isArray(data.source?.aliases) ? data.source.aliases : []) if (isStr(a)) aliases[a.toLowerCase()] ??= slug;
       const ctx = { slug, dir: full, remoteMedia };
       const { errors, warnings, skip } = checkPost(data, body, ctx);
       errors.forEach((m) => report(file, 'error', m));
@@ -216,7 +219,8 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
     keys.forEach((k) => seen.set(k, p.file));
     unique.push(p);
   }
-  return { posts: unique, problems };
+  const ids = Object.fromEntries(Object.entries({ ...aliases, ...folders }).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return { posts: unique, problems, ids };
 }
 
 /** index.zh.md next to index.md. A bad translation is dropped; the English post stays. */

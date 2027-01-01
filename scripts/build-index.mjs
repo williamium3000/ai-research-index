@@ -1,5 +1,6 @@
 // Turns the posts branch into the JSON the site reads:
 //   data/manifest.json       which shards exist and how many posts each has
+//   data/ids.json            every id and alias, mapped to its folder; for whoever adds posts
 //   data/rank/<shard>.json   ranking data; small, loaded first
 //   data/cards/<shard>.json  card data
 //   content/<slug>.json      post in English, loaded when opened
@@ -23,7 +24,7 @@ const PAGES_WARN = 800 * 1024 * 1024;
 for (const [k, v] of Object.entries({ CONTENT_BASE: contentBase, MEDIA_BASE: mediaBase }))
   if (v && !/^https:\/\//.test(v)) throw new Error(`${k} must be an https address`);
 
-const { posts, problems } = loadPosts(root, { remoteMedia: Boolean(mediaBase) });
+const { posts, problems, ids } = loadPosts(root, { remoteMedia: Boolean(mediaBase) });
 fs.rmSync(path.join(out, 'data'), { recursive: true, force: true });
 fs.rmSync(path.join(out, 'content'), { recursive: true, force: true });
 
@@ -127,6 +128,7 @@ for (const day of days) {
   write(`data/rank/${day}.json`, { tags, items: rank });
   write(`data/cards/${day}.json`, cards);
 }
+write('data/ids.json', ids);
 write('data/manifest.json', {
   days: days.map((d) => [d, byDay.get(d).length]),
   contentBase,

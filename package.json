@@ -10,6 +10,7 @@
   "scripts": {
     "posts": "node scripts/fetch-posts.mjs",
     "index": "node scripts/build-index.mjs",
+    "ids": "node scripts/ids.mjs",
     "validate": "node scripts/validate.mjs",
     "dev": "npm run index && vite",
     "build": "npm run index && tsc --noEmit && vite build",
