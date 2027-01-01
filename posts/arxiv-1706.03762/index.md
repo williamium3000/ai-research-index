@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Drop the RNN, keep only attention
-summary: The Transformer models sequences with attention alone. Training runs in parallel, and it beat the best results of its time on English to German and English to French translation.
-date: '2026-12-31T09:00:00+08:00'
-channel: llm
+tldr: The Transformer models sequences with attention alone. Training runs in parallel, and it beat the best results of its time on English to German and English to French translation.
+date: '2017-06-12'
+area: llm
 tags: [Transformer, Attention, Machine translation]
-highlights: ['No recurrence, no convolution, only attention', 'WMT14: 28.4 BLEU English to German, 41.8 English to French', The English to French model trained for 3.5 days on 8 GPUs]
 source:
   platform: arxiv
   id: '1706.03762'
   url: https://arxiv.org/abs/1706.03762
   title: Attention Is All You Need
   authors: [Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin]
-  published: '2017-06-12'
 paper:
   venue: NeurIPS 2017
   affiliations: [Google Brain, Google Research, University of Toronto]

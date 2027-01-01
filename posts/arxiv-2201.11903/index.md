@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Show the steps and the model starts to reason
-summary: Writing out intermediate steps in the prompt clearly improves how large models reason. With just 8 examples, a 540B model set a new best result on GSM8K.
-date: '2026-12-24T10:00:00+08:00'
-channel: llm
+tldr: Writing out intermediate steps in the prompt clearly improves how large models reason. With just 8 examples, a 540B model set a new best result on GSM8K.
+date: '2022-01-28'
+area: llm
 tags: [Chain-of-thought, Prompting, Reasoning]
-highlights: ['No training, just show the thinking', 8 examples set a new best on GSM8K, Works clearly only when the model is large enough]
 source:
   platform: arxiv
   id: '2201.11903'
   url: https://arxiv.org/abs/2201.11903
   title: Chain-of-Thought Prompting Elicits Reasoning in Large Language Models
   authors: [Jason Wei, Xuezhi Wang, Dale Schuurmans, Maarten Bosma, Brian Ichter, Fei Xia, Ed Chi, Quoc Le, Denny Zhou]
-  published: '2022-01-28'
 paper:
   venue: NeurIPS 2022
   affiliations: [Google Research]

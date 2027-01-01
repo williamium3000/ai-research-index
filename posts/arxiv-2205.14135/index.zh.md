@@ -1,8 +1,7 @@
 ---
 title: 注意力慢，问题出在搬数据
-summary: FlashAttention 通过分块计算减少 GPU 显存读写，结果和标准注意力完全一致，GPT-2 训练提速 3 倍。
+tldr: FlashAttention 通过分块计算减少 GPU 显存读写，结果和标准注意力完全一致，GPT-2 训练提速 3 倍。
 tags: [FlashAttention, GPU 优化, 长上下文]
-highlights: [不做近似，只减少显存读写, GPT-2（1K 长度）训练提速 3 倍, Long-Range Arena 提速 2.4 倍]
 images:
 - src: fig1-overview.jpg
   caption: "图 1：存储层级、分块计算过程和 GPT-2 上的耗时"

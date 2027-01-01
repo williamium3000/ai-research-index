@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Teach robot actions as if they were a language
-summary: RT-2 writes robot actions as text tokens and trains a vision-language model on them together with web data, so a robot can follow instructions it never saw in training.
-date: '2026-12-08T11:30:00+08:00'
-channel: robotics
+tldr: RT-2 writes robot actions as text tokens and trains a vision-language model on them together with web data, so a robot can follow instructions it never saw in training.
+date: '2023-07-28'
+area: robotics
 tags: [RT-2, VLA, Robot control]
-highlights: ['Actions become text tokens, trained with web data', 'About 6,000 evaluation trials', Follows instructions absent from the robot data]
 source:
   platform: arxiv
   id: '2307.15818'
   url: https://arxiv.org/abs/2307.15818
   title: 'RT-2: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control'
   authors: [Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Xi Chen, Krzysztof Choromanski, Tianli Ding, Danny Driess]
-  published: '2023-07-28'
 paper:
   affiliations: [Google DeepMind]
   pdf: https://arxiv.org/pdf/2307.15818

@@ -3,9 +3,9 @@ schema: 1
 type: paper
 placeholder: true
 title: Recognise what is in a picture without ever seeing its label
-summary: CLIP trains on 400 million image and text pairs from the web. Without using any ImageNet training examples, its zero-shot accuracy matches the original ResNet-50.
-date: '2026-12-27T16:40:00+08:00'
-channel: multimodal
+tldr: CLIP trains on 400 million image and text pairs from the web. Without using any ImageNet training examples, its zero-shot accuracy matches the original ResNet-50.
+date: '2021-02-26'
+area: multimodal
 tags: [CLIP, Contrastive learning, Zero-shot]
 cover: fig1-overview.png
 images:
@@ -13,14 +13,12 @@ images:
   caption: "Figure 1: the training objective and zero-shot classification"
   from: https://github.com/openai/CLIP
   license: https://github.com/openai/CLIP/blob/main/LICENSE
-highlights: [Trained on 400 million image and text pairs, 'Zero-shot, it matches ResNet-50 on ImageNet', Tested on more than 30 vision datasets]
 source:
   platform: arxiv
   id: '2103.00020'
   url: https://arxiv.org/abs/2103.00020
   title: Learning Transferable Visual Models From Natural Language Supervision
   authors: [Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, Gretchen Krueger, Ilya Sutskever]
-  published: '2021-02-26'
 paper:
   venue: ICML 2021
   affiliations: [OpenAI]

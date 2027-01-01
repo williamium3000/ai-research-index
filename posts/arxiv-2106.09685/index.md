@@ -3,9 +3,9 @@ schema: 1
 type: paper
 placeholder: true
 title: Fine-tune with 1 in 10,000 parameters
-summary: LoRA freezes the original model and trains only small low-rank matrices beside it. On GPT-3 175B this cuts trainable parameters 10,000 times and GPU memory 3 times.
-date: '2026-12-31T10:30:00+08:00'
-channel: llm
+tldr: LoRA freezes the original model and trains only small low-rank matrices beside it. On GPT-3 175B this cuts trainable parameters 10,000 times and GPU memory 3 times.
+date: '2021-06-17'
+area: llm
 tags: [LoRA, Parameter-efficient fine-tuning, Low-rank methods]
 cover: fig2-gpt3.png
 images:
@@ -21,14 +21,12 @@ images:
   caption: "Table 2: RoBERTa and DeBERTa results on GLUE"
   from: https://github.com/microsoft/LoRA
   license: https://github.com/microsoft/LoRA/blob/main/LICENSE.md
-highlights: ['10,000 times fewer trainable parameters', 3 times less GPU memory, No extra latency once the weights are merged]
 source:
   platform: arxiv
   id: '2106.09685'
   url: https://arxiv.org/abs/2106.09685
   title: 'LoRA: Low-Rank Adaptation of Large Language Models'
   authors: [Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, Weizhu Chen]
-  published: '2021-06-17'
   license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
 paper:
   venue: ICLR 2022

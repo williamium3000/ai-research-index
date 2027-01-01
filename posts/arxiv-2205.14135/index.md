@@ -3,9 +3,9 @@ schema: 1
 type: paper
 placeholder: true
 title: Attention is slow because of data movement
-summary: FlashAttention computes attention in blocks to cut GPU memory traffic. The result is identical to standard attention, and GPT-2 trains 3 times faster.
-date: '2026-12-29T14:00:00+08:00'
-channel: systems
+tldr: FlashAttention computes attention in blocks to cut GPU memory traffic. The result is identical to standard attention, and GPT-2 trains 3 times faster.
+date: '2022-05-27'
+area: systems
 tags: [FlashAttention, GPU optimisation, Long context]
 cover: fig1-overview.jpg
 images:
@@ -21,14 +21,12 @@ images:
   caption: "Memory saved, by sequence length"
   from: https://github.com/Dao-AILab/flash-attention
   license: https://github.com/Dao-AILab/flash-attention/blob/main/LICENSE
-highlights: ['No approximation, just less memory traffic', GPT-2 (length 1K) trains 3 times faster, 2.4 times faster on Long-Range Arena]
 source:
   platform: arxiv
   id: '2205.14135'
   url: https://arxiv.org/abs/2205.14135
   title: 'FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness'
   authors: [Tri Dao, Daniel Y. Fu, Stefano Ermon, Atri Rudra, Christopher Ré]
-  published: '2022-05-27'
 paper:
   venue: NeurIPS 2022
   affiliations: [Stanford University, University at Buffalo]

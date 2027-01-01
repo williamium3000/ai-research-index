@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Learn to remove noise and you learn to draw
-summary: DDPM turns image generation into removing noise step by step. The training goal is simply to predict the noise, and it reaches an FID of 3.17 on CIFAR10.
-date: '2026-12-30T09:20:00+08:00'
-channel: generation
+tldr: DDPM turns image generation into removing noise step by step. The training goal is simply to predict the noise, and it reaches an FID of 3.17 on CIFAR10.
+date: '2020-06-19'
+area: generation
 tags: [Diffusion models, Image generation, Denoising]
-highlights: [Training just predicts the noise that was added, FID 3.17 on unconditional CIFAR10, Quality close to ProgressiveGAN on LSUN 256×256]
 source:
   platform: arxiv
   id: '2006.11239'
   url: https://arxiv.org/abs/2006.11239
   title: Denoising Diffusion Probabilistic Models
   authors: [Jonathan Ho, Ajay Jain, Pieter Abbeel]
-  published: '2020-06-19'
 paper:
   venue: NeurIPS 2020
   affiliations: [UC Berkeley]

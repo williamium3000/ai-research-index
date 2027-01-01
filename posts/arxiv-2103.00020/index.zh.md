@@ -1,8 +1,7 @@
 ---
 title: 没见过标签，也能认出图里是什么
-summary: CLIP 用 4 亿对网络图文训练，不看任何 ImageNet 训练样本，零样本准确率就能追平原版 ResNet-50。
+tldr: CLIP 用 4 亿对网络图文训练，不看任何 ImageNet 训练样本，零样本准确率就能追平原版 ResNet-50。
 tags: [CLIP, 对比学习, 零样本]
-highlights: [用 4 亿对图文训练, 零样本追平 ResNet-50 的 ImageNet 准确率, 在 30 多个视觉数据集上评测]
 images:
 - src: fig1-overview.png
   caption: "图 1：训练目标，以及零样本分类的做法"

@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Deeper networks are hard to train? Add a shortcut
-summary: ResNet has every few layers learn only the change from their input. That made 152 layers trainable and won first place in ILSVRC 2015 classification.
-date: '2026-12-20T15:10:00+08:00'
-channel: vision
+tldr: ResNet has every few layers learn only the change from their input. That made 152 layers trainable and won first place in ILSVRC 2015 classification.
+date: '2015-12-10'
+area: vision
 tags: [ResNet, Residual connections, Image classification]
-highlights: ['152 layers: 8 times deeper than VGG, yet less computation', 3.57% error on the ImageNet test set (ensemble), 28% relative improvement on COCO detection]
 source:
   platform: arxiv
   id: '1512.03385'
   url: https://arxiv.org/abs/1512.03385
   title: Deep Residual Learning for Image Recognition
   authors: [Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun]
-  published: '2015-12-10'
 paper:
   venue: CVPR 2016
   affiliations: [Microsoft Research]

@@ -3,18 +3,16 @@ schema: 1
 type: paper
 placeholder: true
 title: Let the model act while it thinks
-summary: ReAct has a language model alternate between reasoning and acting, looking things up when unsure. It hallucinates less and clearly beats imitation and reinforcement learning on interactive tasks.
-date: '2026-12-31T11:15:00+08:00'
-channel: agent
+tldr: ReAct has a language model alternate between reasoning and acting, looking things up when unsure. It hallucinates less and clearly beats imitation and reinforcement learning on interactive tasks.
+date: '2022-10-06'
+area: agent
 tags: [ReAct, Tool use, Reasoning]
-highlights: ['Think, look it up, then think again', Success rate up 34 points on ALFWorld, Success rate up 10 points on WebShop]
 source:
   platform: arxiv
   id: '2210.03629'
   url: https://arxiv.org/abs/2210.03629
   title: 'ReAct: Synergizing Reasoning and Acting in Language Models'
   authors: [Shunyu Yao, Jeffrey Zhao, Dian Yu, Nan Du, Izhak Shafran, Karthik Narasimhan, Yuan Cao]
-  published: '2022-10-06'
 paper:
   venue: ICLR 2023
   affiliations: [Princeton University, Google Research]
