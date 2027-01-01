@@ -20,7 +20,9 @@ const fresh = (): State => ({ profile: emptyProfile(Date.now()), likes: {}, save
 function read(): State {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return s?.profile?.v === 1 ? { ...fresh(), ...s } : fresh();
+    if (s?.profile?.v !== 1) return fresh();
+    const { channels, ...profile } = s.profile; // areas were called channels at first
+    return { ...fresh(), ...s, profile: { ...profile, areas: profile.areas ?? channels ?? {} } };
   } catch {
     return fresh();
   }

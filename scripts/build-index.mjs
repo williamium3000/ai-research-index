@@ -56,7 +56,7 @@ function gallery(d, p) {
 function cardText(d, p) {
   const images = gallery(d, p);
   const cover = images.find((im) => im.src === d.cover) ?? images[0];
-  return { title: d.title, summary: d.summary, text: d.highlights?.[0], cover: cover && { src: cover.src, width: cover.width, height: cover.height } };
+  return { title: d.title, tldr: d.tldr, cover: cover && { src: cover.src, width: cover.width, height: cover.height } };
 }
 
 const DAILY = 45; // must stay longer than the site's month range plus its grace days
@@ -74,7 +74,7 @@ const sig = loadSignals(root);
 problems.push(...sig.problems);
 
 for (const day of days) {
-  const list = byDay.get(day).sort((a, b) => b.day.localeCompare(a.day) || Date.parse(b.data.date) - Date.parse(a.data.date) || a.slug.localeCompare(b.slug));
+  const list = byDay.get(day).sort((a, b) => b.day.localeCompare(a.day) || b.slug.localeCompare(a.slug));
   const tags = [];
   const tagIndex = new Map();
   const tagId = (t) => {
@@ -96,8 +96,8 @@ for (const day of days) {
       versions.push([`.${lang}`, { ...meta, ...t.data, lang }, merged, t.body]);
       i18n[lang] = { ...cardText(merged, p), tags: merged.tags };
     }
-    const channel = d.channel ?? 'other';
-    const row = [p.slug, d.type, channel, (d.tags ?? []).map(tagId), it.quality ?? 0.5, it.heat ?? 0.5, Date.parse(p.day) / 60000];
+    const area = d.area ?? 'other';
+    const row = [p.slug, d.type, area, (d.tags ?? []).map(tagId), it.quality ?? 0.5, it.heat ?? 0.5, Date.parse(p.day) / 60000];
     if (it.vector && it.model === sig.model) row.push(it.vector);
     rank.push(row);
     cards.push({

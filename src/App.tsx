@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CHANNELS, RANGES, REPO, SITE, type RangeId } from './config.ts';
+import { AREAS, RANGES, REPO, SITE, type RangeId } from './config.ts';
 import { cardOf, findItem, loadCards, loadManifest, loadRank, type Manifest } from './data.ts';
 import { Detail } from './Detail.tsx';
 import { Feed, postHref } from './Feed.tsx';
@@ -39,9 +39,9 @@ function matches(item: RankItem, words: string[]): number {
   if (!c) return 0;
   // Match every language the card has, whichever one is on screen.
   const texts = [c, ...Object.values(c.i18n ?? {})];
-  const names = LANGS.map((l) => (LOCALES[l].channelNames as Record<string, string>)[item.channel]);
+  const names = LANGS.map((l) => (LOCALES[l].areaNames as Record<string, string>)[item.area]);
   const strong = [c.source, ...names, ...item.tags, ...texts.flatMap((x) => [x.title, ...(x.tags ?? [])])].join('\n').toLowerCase();
-  const weak = `${texts.map((x) => x.summary).join('\n')}\n${c.authors.join('\n')}\n${c.venue ?? ''}\n${item.slug}`.toLowerCase();
+  const weak = `${texts.map((x) => x.tldr).join('\n')}\n${c.authors.join('\n')}\n${c.venue ?? ''}\n${item.slug}`.toLowerCase();
   let score = 0;
   for (const w of words) {
     if (strong.includes(w)) score += 2;
@@ -52,7 +52,7 @@ function matches(item: RankItem, words: string[]): number {
 }
 
 function Interests({ onDone, first }: { onDone: () => void; first?: boolean }) {
-  const { t, channel } = useI18n();
+  const { t, area } = useI18n();
   const [picked, setPicked] = useState(getState().profile.interests);
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
@@ -62,7 +62,7 @@ function Interests({ onDone, first }: { onDone: () => void; first?: boolean }) {
         <p>{t('privacy')}</p>
       </div>
       <div className="chips">
-        {CHANNELS.filter((c) => c !== 'other').map((c) => <button key={c} aria-pressed={picked.includes(c)} onClick={() => flip(c)}>{channel(c)}</button>)}
+        {AREAS.filter((c) => c !== 'other').map((c) => <button key={c} aria-pressed={picked.includes(c)} onClick={() => flip(c)}>{area(c)}</button>)}
       </div>
       <div className="row">
         <button className="primary" onClick={() => (setInterests(picked), onDone())}>{t(picked.length || !first ? 'done' : 'skip')}</button>
@@ -73,7 +73,7 @@ function Interests({ onDone, first }: { onDone: () => void; first?: boolean }) {
 }
 
 export function App() {
-  const { t, lang, channel: channelName } = useI18n();
+  const { t, lang, area: areaName } = useI18n();
   const store = useStore();
   const [route, setRoute] = useState(parse);
   const [manifest, setManifest] = useState<Manifest | null>(null);
@@ -81,7 +81,7 @@ export function App() {
   const [picked, setPicked] = useState<RangeId | null>(null);
   const [remembered] = useState<RangeId>(() => saved('ari:range', RANGES.map((r) => r.id), 'month'));
   const [sort, setSort] = useState<'rec' | 'new'>(() => saved('ari:sort', ['rec', 'new'], 'rec'));
-  const [channel, setChannel] = useState('all');
+  const [area, setArea] = useState('all');
   const [items, setItems] = useState<RankItem[] | null>(null);
   const [opened, setOpened] = useState<RankItem | null>(null);
   const [tuning, setTuning] = useState(false);
@@ -205,7 +205,7 @@ export function App() {
 
   const search = useCallback((q: string) => {
     setInput(q);
-    setChannel('all');
+    setArea('all');
     go({ q: q.trim(), view: 'home', post: null });
     window.scrollTo(0, 0);
   }, [go]);
@@ -214,8 +214,8 @@ export function App() {
     window.scrollTo(0, 0);
   };
 
-  const present = useMemo(() => new Set(items?.map((i) => i.channel)), [items]);
-  const inChannel = useMemo(() => items?.filter((i) => channel === 'all' || i.channel === channel) ?? [], [items, channel]);
+  const present = useMemo(() => new Set(items?.map((i) => i.area)), [items]);
+  const inArea = useMemo(() => items?.filter((i) => area === 'all' || i.area === area) ?? [], [items, area]);
 
   // Search needs every card in the range
   const [found, setFound] = useState<RankItem[] | null>(null);
@@ -226,24 +226,24 @@ export function App() {
     const words = route.q.toLowerCase().split(/[\s#]+/).filter(Boolean);
     loadCards(days).then(() => {
       if (!live) return;
-      const hits = inChannel.map((item) => ({ item, s: matches(item, words) })).filter((h) => h.s > 0);
+      const hits = inArea.map((item) => ({ item, s: matches(item, words) })).filter((h) => h.s > 0);
       setFound(hits.sort((a, b) => b.s - a.s || b.item.minute - a.item.minute).map((h) => h.item));
     }, () => live && setFailed(true));
     return () => void (live = false);
-  }, [route.q, items, inChannel, days]);
+  }, [route.q, items, inArea, days]);
 
-  // Re-rank only on a new range, channel or manual refresh, so a like never moves the cards on screen.
+  // Re-rank only on a new range, area or manual refresh, so a like never moves the cards on screen.
   const source = useMemo(() => {
     if (route.view === 'saved') return () => (marked ?? [])[Symbol.iterator]();
     if (route.q) return () => (found ?? [])[Symbol.iterator]();
-    if (sort === 'new') return () => [...inChannel].sort((a, b) => b.minute - a.minute)[Symbol.iterator]();
+    if (sort === 'new') return () => [...inArea].sort((a, b) => b.minute - a.minute)[Symbol.iterator]();
     return () => {
       const s = getState();
-      const newest = Math.max(...inChannel.map((i) => i.minute));
-      return recommend(s.profile, inChannel.filter((i) => !s.hidden[i.slug]), { newest, days: RANGES.find((r) => r.id === range)!.days, shown: s.shown, opened: new Set(Object.keys(s.opened)) });
+      const newest = Math.max(...inArea.map((i) => i.minute));
+      return recommend(s.profile, inArea.filter((i) => !s.hidden[i.slug]), { newest, days: RANGES.find((r) => r.id === range)!.days, shown: s.shown, opened: new Set(Object.keys(s.opened)) });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.view, route.q, sort, inChannel, found, marked, round]);
+  }, [route.view, route.q, sort, inArea, found, marked, round]);
 
   const ready = route.view === 'saved' ? marked !== null : route.q ? found !== null : items !== null;
   const todayLabel = end !== today ? t('latestDay') : t('day');
@@ -274,9 +274,9 @@ export function App() {
         {route.view === 'home' && (
           <>
             {(tuning || (!store.onboarded && !route.q && items)) && <Interests first={!tuning} onDone={() => { setTuning(false); refresh(); }} />}
-            <div className="channels" role="group" aria-label={t('channels')}>
-              <button aria-pressed={channel === 'all'} onClick={() => setChannel('all')}>{t('all')}</button>
-              {CHANNELS.filter((c) => present.has(c)).map((c) => <button key={c} aria-pressed={channel === c} onClick={() => setChannel(c)}>{channelName(c)}</button>)}
+            <div className="areas" role="group" aria-label={t('areas')}>
+              <button aria-pressed={area === 'all'} onClick={() => setArea('all')}>{t('all')}</button>
+              {AREAS.filter((c) => present.has(c)).map((c) => <button key={c} aria-pressed={area === c} onClick={() => setArea(c)}>{areaName(c)}</button>)}
             </div>
             <div className="filters">
               <div className="segment" role="group" aria-label={t('range')}>
@@ -288,7 +288,7 @@ export function App() {
                   <button aria-pressed={sort === 'new'} onClick={() => { setSort('new'); remember('ari:sort', 'new'); }}>{t('newest')}</button>
                 </div>
               )}
-              <span className="total">{items && (route.q ? found && t('found', { n: found.length.toLocaleString() }) : (inChannel.length === 1 ? t('onePaper') : t('paperCount', { n: inChannel.length.toLocaleString() })))}</span>
+              <span className="total">{items && (route.q ? found && t('found', { n: found.length.toLocaleString() }) : (inArea.length === 1 ? t('onePaper') : t('paperCount', { n: inArea.length.toLocaleString() })))}</span>
               {!route.q && sort === 'rec' && <button className="refresh" onClick={refresh}><Icon name="refresh" />{t('refresh')}</button>}
             </div>
           </>

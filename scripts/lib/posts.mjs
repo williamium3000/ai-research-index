@@ -4,20 +4,21 @@ import path from 'node:path';
 import { load, CORE_SCHEMA } from 'js-yaml';
 import { checkIds } from './ids.mjs';
 
-export const CHANNELS = JSON.parse(
-  fs.readFileSync(new URL('../../shared/channels.json', import.meta.url), 'utf8'),
+export const AREAS = JSON.parse(
+  fs.readFileSync(new URL('../../shared/areas.json', import.meta.url), 'utf8'),
 );
-const channelIds = new Set(CHANNELS);
+const areaIds = new Set(AREAS);
 export const TRANSLATIONS = ['zh']; // besides English, which every post must have
 const SUPPORTED_TYPES = new Set(['paper']);
 const RESERVED_TYPES = new Set(['dataset', 'blog', 'x']);
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const IMAGE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
-const DATE = /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ASSET = 5 * 1024 * 1024;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.trim() !== '';
+const isAbstract = (v) => isStr(v) && v.length <= 10_000;
 
 export function isHttp(v) {
   if (!isStr(v)) return false;
@@ -30,9 +31,8 @@ export function isHttp(v) {
 
 function validDate(v) {
   if (!isStr(v) || !DATE.test(v)) return false;
-  const day = v.slice(0, 10);
-  const d = new Date(`${day}T00:00:00Z`);
-  return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === day && !Number.isNaN(Date.parse(v));
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === v;
 }
 
 export function splitFrontmatter(text) {
@@ -67,13 +67,14 @@ export function checkPost(d, body, ctx) {
   }
   if (!isStr(d.title)) err('missing title');
   else if ([...d.title].length > 120) err('title is longer than 120 characters');
-  if (!isStr(d.summary)) err('missing summary');
-  else if ([...d.summary].length > 400) err('summary is longer than 400 characters');
-  if (!validDate(d.date)) err('date must be YYYY-MM-DD or an ISO 8601 time with a time zone');
+  if (!isStr(d.tldr)) err('missing tldr');
+  else if ([...d.tldr].length > 400) err('tldr is longer than 400 characters');
+  optional(d, '', 'abstract', isAbstract, 'must be a string of up to 10,000 characters');
+  if (!validDate(d.date)) err('date must be YYYY-MM-DD, the day the original was first made public');
+  else if (Date.parse(d.date) > Date.now() + 86_400_000) err('date is in the future');
 
-  if (d.channel !== undefined && !channelIds.has(d.channel)) warnings.push(`unknown channel ${d.channel}, treated as other`);
+  if (d.area !== undefined && !areaIds.has(d.area)) warnings.push(`unknown area ${d.area}, treated as other`);
   optional(d, '', 'tags', (v) => strList(v) && v.length <= 8, 'must be a list of at most 8 strings');
-  optional(d, '', 'highlights', (v) => strList(v) && v.length <= 5 && v.every((h) => [...h].length <= 120), 'must be a list of at most 5 strings of up to 120 characters');
   optional(d, '', 'lang', isStr, 'must be a string');
   optional(d, '', 'draft', (v) => typeof v === 'boolean', 'must be true or false');
   optional(d, '', 'placeholder', (v) => typeof v === 'boolean', 'must be true or false');
@@ -87,10 +88,8 @@ export function checkPost(d, body, ctx) {
     if (!isHttp(s.url)) err('source.url must be an http(s) link');
     if (!isStr(s.title)) err('missing source.title');
     if (!strList(s.authors) || s.authors.length === 0) err('source.authors needs at least one author, all strings');
-    for (const k of ['published', 'updated']) optional(s, 'source.', k, (v) => validDate(v) && v.length === 10, 'must be YYYY-MM-DD');
+    optional(s, 'source.', 'updated', validDate, 'must be YYYY-MM-DD');
     optional(s, 'source.', 'version', (v) => Number.isInteger(v) && v > 0, 'must be a positive integer');
-    if (validDate(s.published) && validDate(d.date) && Date.parse(s.published) > Date.parse(d.date) + 86_400_000) err('source.published is later than date');
-    if (s.published == null) warnings.push('no source.published; the indexing date is used to filter by time');
     optional(s, 'source.', 'license', isHttp, 'must be a licence URL');
     optional(s, 'source.', 'aliases', (v) => Array.isArray(v) && v.every((a) => isStr(a) && SLUG.test(a)), 'must be a list of slugs');
   }
@@ -113,12 +112,12 @@ export function checkTranslation(t, body, base, ctx) {
   const errors = [];
   const err = (m) => errors.push(m);
   const strList = (v) => Array.isArray(v) && v.every(isStr);
-  const allowed = ['title', 'summary', 'tags', 'highlights', 'cover', 'images'];
+  const allowed = ['title', 'tldr', 'abstract', 'tags', 'cover', 'images'];
   for (const k of Object.keys(t)) if (!allowed.includes(k)) err(`${k} belongs in the English file`);
   if (!isStr(t.title) || [...t.title].length > 120) err('title is missing or longer than 120 characters');
-  if (!isStr(t.summary) || [...t.summary].length > 400) err('summary is missing or longer than 400 characters');
+  if (!isStr(t.tldr) || [...t.tldr].length > 400) err('tldr is missing or longer than 400 characters');
+  if (t.abstract != null && !isAbstract(t.abstract)) err('abstract must be a string of up to 10,000 characters');
   if (t.tags != null && (!strList(t.tags) || t.tags.length !== (base.tags ?? []).length)) err('tags must match the English tags one to one');
-  if (t.highlights != null && (!strList(t.highlights) || t.highlights.length > 5 || t.highlights.some((h) => [...h].length > 120))) err('highlights must be a list of at most 5 strings of up to 120 characters');
   checkMedia(t, body, ctx, err);
   if (!body) err('empty body');
   return errors;
@@ -164,9 +163,6 @@ function checkImage(src, { dir, remoteMedia }) {
 
 const dirs = (p) => fs.readdirSync(p, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
 
-/** The day a post counts as: when the original was first made public, not when it was indexed. */
-export const publicDay = (d) => d.source.published ?? d.date.slice(0, 10);
-
 /**
  * Walks posts/<slug> and returns { posts, problems, ids }. problems: { file, level, message }
  * ids maps every id and alias, in lower case, to its folder. It covers drafts, reserved types and posts
@@ -200,7 +196,7 @@ export function loadPosts(root, { remoteMedia = false } = {}) {
       errors.forEach((m) => report(file, 'error', m));
       warnings.forEach((m) => report(file, 'warning', m));
       if (errors.length || skip) continue;
-      posts.push({ ...ctx, day: publicDay(data), file, data, body, translations: loadTranslations(file, data, ctx, report) });
+      posts.push({ ...ctx, day: data.date, file, data, body, translations: loadTranslations(file, data, ctx, report) });
     } catch (e) {
       report(file, 'error', e.message.split('\n')[0]);
     }

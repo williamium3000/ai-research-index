@@ -6,7 +6,7 @@
   "chooseInterests": "Choose interests", "pickFirst": "Pick a few topics you follow", "adjust": "Adjust your interests",
   "privacy": "Recommendations are computed on this device. Nothing is uploaded.",
   "done": "Done", "skip": "Skip and show everything", "clear": "Clear history",
-  "channels": "Channels", "all": "All", "range": "Time range", "day": "Today", "latestDay": "Latest day", "week": "This week", "month": "This month",
+  "areas": "Areas", "all": "All", "range": "Time range", "day": "Today", "latestDay": "Latest day", "week": "This week", "month": "This month",
   "sort": "Sort", "forYou": "For you", "newest": "Newest", "refresh": "Refresh",
   "found": "{n} found", "paperCount": "{n} papers", "onePaper": "1 paper",
   "savedOrLiked": "Saved or liked", "liked": "Liked", "deviceOnly": "Kept on this device only",
@@ -15,13 +15,13 @@
   "loading": "Loading…", "loadFailed": "Could not load. Check your connection.", "retry": "Retry", "end": "You have reached the end",
   "undo": "Undo", "gone": "This post does not exist or has been moved",
   "sample": "Sample", "like": "Like", "unlike": "Unlike", "save": "Save", "share": "Share", "hide": "Not for me",
-  "etAl": "{name} et al.", "listJoin": ", ", "moreAuthors": "{names} and {n} more", "published": "first public {date}", "updated": "updated {date}",
+  "etAl": "{name} et al.", "listJoin": ", ", "moreAuthors": "{names} and {n} more", "abstract": "Abstract", "published": "first public {date}", "updated": "updated {date}",
   "figures": "Paper figures", "imageSource": "Source", "imageLicense": "Licence", "previous": "Previous image", "next": "Next image", "close": "Close",
   "similar": "Similar papers", "postLabel": "Paper post", "openFailed": "Could not open this post.",
   "links": "Paper links", "paper": "Paper", "code": "Code", "project": "Project",
   "pending": "The write-up is not ready yet. You can read the paper meanwhile.",
-  "origin": "Indexed {date}. Written by AI{model}; the paper is the authority.", "model": " ({name})", "sampleNote": "This is a sample for testing.",
+  "origin": "Written by AI{model}; the paper is the authority.", "model": " ({name})", "sampleNote": "This is a sample for testing.",
   "report": "Report an error", "copied": "Link copied", "copyFailed": "Copy failed. Use the link in the address bar.",
   "less": "You will see less like this", "untranslated": "",
-  "channelNames": { "llm": "LLMs", "agent": "Agents", "multimodal": "Multimodal", "vision": "Vision", "generation": "Generation", "rl": "RL", "robotics": "Robotics", "audio": "Audio", "systems": "Systems", "theory": "Theory", "science": "AI for Science", "other": "Other" }
+  "areaNames": { "llm": "LLMs", "agent": "Agents", "multimodal": "Multimodal", "vision": "Vision", "generation": "Generation", "rl": "RL", "robotics": "Robotics", "audio": "Audio", "systems": "Systems", "theory": "Theory", "science": "AI for Science", "other": "Other" }
 }

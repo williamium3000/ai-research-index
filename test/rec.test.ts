@@ -4,7 +4,7 @@ import { arrange, emptyProfile, interest, learn, recommend, score, similar, type
 
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const NEWEST = NOW / 60000;
-const CHANNELS = ['llm', 'agent', 'vision', 'generation', 'robotics', 'audio'];
+const AREAS = ['llm', 'agent', 'vision', 'generation', 'robotics', 'audio'];
 
 function rng(seed: number) {
   return () => {
@@ -12,19 +12,19 @@ function rng(seed: number) {
     return seed / 2 ** 32;
   };
 }
-/** One vector centre per channel; each paper is its centre plus noise. */
+/** One vector centre per area; each paper is its centre plus noise. */
 function catalog(n: number, vectors = false): RankItem[] {
   const r = rng(7);
   const dim = 128;
-  const centers = CHANNELS.map(() => Array.from({ length: dim }, () => r() - 0.5));
+  const centers = AREAS.map(() => Array.from({ length: dim }, () => r() - 0.5));
   return Array.from({ length: n }, (_, i) => {
-    const c = Math.floor(r() * CHANNELS.length);
+    const c = Math.floor(r() * AREAS.length);
     const item: RankItem = {
       slug: `p-${i}`,
       day: '2026-12-31',
       type: 'paper',
-      channel: CHANNELS[c],
-      tags: [`${CHANNELS[c]}-t${Math.floor(r() * 8)}`, `${CHANNELS[c]}-t${Math.floor(r() * 8)}`],
+      area: AREAS[c],
+      tags: [`${AREAS[c]}-t${Math.floor(r() * 8)}`, `${AREAS[c]}-t${Math.floor(r() * 8)}`],
       quality: r(),
       heat: r(),
       minute: NEWEST - Math.floor(r() * 30 * 1440),
@@ -42,12 +42,12 @@ const take = (g: Generator<RankItem>, n: number) => {
   for (const x of g) if (out.push(x) >= n) break;
   return out;
 };
-function reader(items: RankItem[], channel: string): Profile {
+function reader(items: RankItem[], area: string): Profile {
   let p = emptyProfile(NOW);
-  for (const it of items.filter((i) => i.channel === channel).slice(0, 8)) p = learn(p, it, 'like', NOW);
+  for (const it of items.filter((i) => i.area === area).slice(0, 8)) p = learn(p, it, 'like', NOW);
   return p;
 }
-const share = (list: RankItem[], c: string) => list.filter((i) => i.channel === c).length / list.length;
+const share = (list: RankItem[], c: string) => list.filter((i) => i.area === c).length / list.length;
 
 for (const vectors of [false, true]) {
   test(`readers with different interests get clearly different feeds (vectors: ${vectors})`, () => {
@@ -73,7 +73,7 @@ test('papers with the same main tag are never adjacent', () => {
 test('about one in ten papers is outside the main interest', () => {
   const items = catalog(2000);
   const feed = take(recommend(reader(items, 'llm'), items, { newest: NEWEST, random: rng(3) }), 100);
-  assert.ok(feed.filter((i) => i.channel !== 'llm').length >= 10);
+  assert.ok(feed.filter((i) => i.area !== 'llm').length >= 10);
 });
 
 test('every paper appears exactly once, opened ones last', () => {
@@ -93,7 +93,7 @@ test('"not for me" lowers similar papers and can be undone', () => {
 });
 
 test('interests fade over time', () => {
-  const [item, other] = [catalog(1)[0], { ...catalog(1)[0], channel: 'theory', tags: ['x'] }];
+  const [item, other] = [catalog(1)[0], { ...catalog(1)[0], area: 'theory', tags: ['x'] }];
   const p = learn(emptyProfile(NOW), item, 'like', NOW);
   assert.ok(interest(learn(p, other, 'open', NOW + 60 * 86_400_000), item) < interest(p, item) / 2);
 });
@@ -116,7 +116,7 @@ test('similar papers share a topic', () => {
   const items = catalog(500);
   const list = similar(items[0], items, 6);
   assert.equal(list.length, 6);
-  assert.ok(list.every((i) => i.channel === items[0].channel && i.slug !== items[0].slug));
+  assert.ok(list.every((i) => i.area === items[0].area && i.slug !== items[0].slug));
 });
 
 test('12,000 papers with vectors rank fast enough', () => {

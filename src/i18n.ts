@@ -6,7 +6,7 @@ import zh from './locales/zh.json';
 export const LOCALES = { en, zh } as const;
 export type Lang = keyof typeof LOCALES;
 export const LANGS = Object.keys(LOCALES) as Lang[];
-type Key = Exclude<keyof typeof en, 'channelNames'>;
+type Key = Exclude<keyof typeof en, 'areaNames'>;
 
 const KEY = 'ari:lang';
 const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
@@ -61,6 +61,6 @@ export function useI18n() {
 const make = (l: Lang) => ({
   lang: l,
   t: (key: Key, values: Record<string, string | number> = {}) => LOCALES[l][key].replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? '')),
-  channel: (id: string) => (LOCALES[l].channelNames as Record<string, string>)[id] ?? LOCALES[l].channelNames.other,
+  area: (id: string) => (LOCALES[l].areaNames as Record<string, string>)[id] ?? LOCALES[l].areaNames.other,
 });
 const I18N = Object.fromEntries(LANGS.map((l) => [l, make(l)])) as Record<Lang, ReturnType<typeof make>>;

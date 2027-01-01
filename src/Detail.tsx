@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { REPO, SITE } from './config.ts';
 import { cardOf, cardText, loadCards, loadPost, mediaUrl, type Post } from './data.ts';
-import { TextCover, postHref } from './Feed.tsx';
+import { CJK, TextCover, postHref } from './Feed.tsx';
 import { useI18n } from './i18n.ts';
 import { Icon } from './icons.tsx';
 import { similar, type RankItem } from './rec.ts';
@@ -85,10 +85,11 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
   onTag: (tag: string) => void;
   toast: (text: string, undo?: () => void) => void;
 }) {
-  const { t, lang, channel } = useI18n();
+  const { t, lang, area } = useI18n();
   const { likes, saves } = useStore();
   const [post, setPost] = useState<Post | null>(null);
   const [html, setHtml] = useState('');
+  const [abstract, setAbstract] = useState('');
   const [failed, setFailed] = useState(false);
   const [noImages, setNoImages] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -123,6 +124,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
         if (!live) return;
         setPost(p);
         setHtml(m.render(p.body, slug));
+        setAbstract(m.renderPlain(p.abstract ?? ''));
         document.title = `${p.title} · ${SITE}`;
       },
       () => live && (setPost(null), setFailed(true)),
@@ -178,7 +180,7 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
       <div className="sheet" ref={scroller} tabIndex={-1} autoFocus>
         <div className="media">
           {pictures && <Gallery key={slug} post={post} item={item} onAllBroken={() => setNoImages(true)} />}
-          {post && !pictures && <TextCover text={post.highlights?.[0] ?? post.title} channel={item.channel} />}
+          {post && !pictures && <TextCover text={post.tldr} area={item.area} />}
         </div>
         <div className="content">
           {failed && (
@@ -194,23 +196,27 @@ export function Detail({ item, pool, onClose, onOpen, onTag, toast }: {
                 <p className="original" lang="en">{s.title}</p>
                 <p className="authors">{s.authors.length > 6 ? t('moreAuthors', { names: s.authors.slice(0, 6).join(t('listJoin')), n: s.authors.length - 6, total: s.authors.length }) : s.authors.join(t('listJoin'))}</p>
                 <p className="facts">
-                  {[post.paper?.venue, post.paper?.affiliations?.slice(0, 3).join(t('listJoin')), s.published && t('published', { date: s.published }), s.updated && s.updated !== s.published && t('updated', { date: s.updated }) + (s.version ? ` (v${s.version})` : '')].filter(Boolean).join(' · ')}
+                  {[post.paper?.venue, post.paper?.affiliations?.slice(0, 3).join(t('listJoin')), t('published', { date: post.date }), s.updated && s.updated !== post.date && t('updated', { date: s.updated }) + (s.version ? ` (v${s.version})` : '')].filter(Boolean).join(' · ')}
                 </p>
                 <nav className="links" aria-label={t('links')}>
                   {links.map(([name, url]) => <a key={name} href={url} target="_blank" rel="noopener noreferrer">{name}</a>)}
                 </nav>
               </header>
-              {post.highlights && post.highlights.length > 0 && (
-                <ul className="highlights">{post.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+              {pictures && <p className="tldr">{post.tldr}</p>}
+              {post.abstract && (
+                <details className="abstract">
+                  <summary>{t('abstract')}</summary>
+                  <div lang={CJK.test(post.abstract) ? undefined : 'en'} dangerouslySetInnerHTML={{ __html: abstract }} />
+                </details>
               )}
               {lang !== 'en' && (post.lang ?? 'en') === 'en' && <p className="untranslated">{t('untranslated')}</p>}
               {post.body ? <div className="prose" lang={post.lang ?? 'en'} dangerouslySetInnerHTML={{ __html: html }} /> : <p className="pending">{t('pending')}</p>}
               <div className="tags">
-                <button onClick={() => onTag(channel(item.channel))}>{channel(item.channel)}</button>
+                <button onClick={() => onTag(area(item.area))}>{area(item.area)}</button>
                 {post.tags?.map((t) => <button key={t} onClick={() => onTag(t)}>#{t}</button>)}
               </div>
               <p className="origin">
-                {t('origin', { date: post.date.slice(0, 10), model: post.generator?.model ? t('model', { name: post.generator.model }) : '' })}
+                {t('origin', { model: post.generator?.model ? t('model', { name: post.generator.model }) : '' })}
                 {post.placeholder && ` ${t('sampleNote')}`}{' '}
                 <a href={report} target="_blank" rel="noopener noreferrer">{t('report')}</a>
               </p>

@@ -27,7 +27,7 @@ signals/
 - Folders do not say what type a post is. That is only in the `type` field, so the two can never disagree.
 - The **slug** is the post's unique id; see "Ids".
 - Slugs are unique across `posts/`, ignoring case. The address is `/?p=<slug>`, for example `/?p=arxiv-1706.03762`. An alias in the address opens the same post.
-- arXiv slugs and `source.id` have no version (`v2`). For a new version, edit the same folder and set `source.version` and `source.updated`. Leave `source.published` alone, so the paper does not return to the feed as new.
+- arXiv slugs and `source.id` have no version (`v2`). For a new version, edit the same folder and set `source.version` and `source.updated`. Leave `date` alone, so the paper does not return to the feed as new.
 
 ## Ids
 
@@ -102,8 +102,8 @@ A translation's frontmatter holds only text and images. Any other field is an er
 
 | Field | Required | Notes |
 | --- | --- | --- |
-| `title`, `summary` | Yes | Translated |
-| `highlights` | No | Translated |
+| `title`, `tldr` | Yes | Translated |
+| `abstract` | No | A translation of the original's abstract |
 | `tags` | No | Same number and order as the English tags. Ranking always uses the English ones |
 | `cover`, `images` | No | Only when the images contain text. Replaces the English list, for example with `cover.zh.png` |
 
@@ -113,7 +113,7 @@ Apart from translation files, everything on both branches is in English.
 
 ## Content types
 
-`type` says what a post is about and `channel` says which field it belongs to. They are independent.
+`type` says what a post is about and `area` says which research area it belongs to. They are independent.
 
 | `type` | Content | Example slug | Status |
 | --- | --- | --- | --- |
@@ -124,7 +124,7 @@ Apart from translation files, everything on both branches is in English.
 
 Frontmatter has three layers, and a new type only touches the third:
 
-1. **The post**: `title`, `summary`, `date`, `tags` and so on. The same for every type.
+1. **The post**: `title`, `tldr`, `date`, `tags` and so on. The same for every type.
 2. **`source`**: title, authors, link and platform of the original. The same for every type. Cards, search and duplicate checks use only the first two layers.
 3. **A block named after the `type`**: details only that type has, such as `paper.venue`. Fields for reserved types are defined when they launch, for example a dataset's size and licence.
 
@@ -139,9 +139,11 @@ A paper and a dataset from the same work are two posts linked with `related`. Un
 schema: 1
 type: paper
 title: Drop the RNN, keep the attention
-summary: The Transformer models sequences with attention alone, so training runs in parallel and translation improves.
-date: 2026-12-31T09:00:00+08:00
-channel: llm
+tldr: The Transformer models sequences with attention alone, so training runs in parallel and translation improves.
+abstract: |
+  The abstract of the original, word for word.
+date: 2017-06-12
+area: llm
 tags: [Transformer, Attention, Machine translation]
 cover: cover.png
 images:
@@ -155,16 +157,12 @@ images:
   - src: figs/attention.png
     from: https://arxiv.org/pdf/1706.03762
     license: http://arxiv.org/licenses/nonexclusive-distrib/1.0/
-highlights:
-  - No recurrence and no convolution
-  - 28.4 BLEU on WMT14 English to German
 source:
   platform: arxiv
   id: "1706.03762"
   url: https://arxiv.org/abs/1706.03762
   title: Attention Is All You Need
   authors: [Ashish Vaswani, Noam Shazeer]
-  published: 2017-06-12
   updated: 2023-08-02
   version: 7
   aliases: [openreview-AbC123]    # shows the syntax only, not a real id
@@ -190,16 +188,16 @@ The body starts here.
 | `schema` | Yes | Integer | Always `1` for now |
 | `type` | Yes | String | Content type; `paper` in the first version |
 | `title` | Yes | String | Card title: one sentence for readers, not the original title. Aim for under 60 characters; the limit is 120 |
-| `summary` | Yes | String | One or two sentences, used by search. Up to 400 characters |
-| `date` | Yes | Date, or ISO 8601 time with a time zone | When the post was indexed. Shown at the end of the post; time filters use `source.published` |
+| `tldr` | Yes | String | The work in one or two sentences, in our own words. Shown at the top of the post and on the text cover, and used by search. Up to 400 characters; under 160 fits the cover |
+| `abstract` | No | String | The original's own abstract, word for word, never rewritten. Only `$...$` maths is rendered. Leave it out when the original has none. Shown folded in the post, not loaded in the feed |
+| `date` | Yes | `YYYY-MM-DD` | The day the first version of the original was made public. The today, this week and this month filters and freshness go by it. The day a post was indexed is not stored; git history has it |
 | `source` | Yes | Mapping | The original; see below |
 | `paper` | No | Mapping | Paper-only details; see below. Use only with `type: paper` |
 | `related` | No | List of strings | Slugs of related posts. Not shown yet; similar papers are computed from tags and vectors |
-| `channel` | No | String | One of the values below. Defaults to `other` |
+| `area` | No | String | One of the values below. Defaults to `other` |
 | `tags` | No | List of strings | At most 8, without `#`. **The first is the main tag**: the feed keeps posts with the same main tag apart, so make it specific and avoid broad words such as "Deep learning" |
 | `cover` | No | Image path | Card cover. Defaults to the first of `images`; with neither, the site makes a text cover |
 | `images` | No | List of `{src, from, caption?, license?, width?, height?}` | Gallery in the detail view, at most 18. `from` is the page or PDF the image was taken from and `license` its licence address; both are linked under the image. The cover is added in front if it is not listed |
-| `highlights` | No | List of strings | At most 5, each up to 120 characters. The first becomes the text cover when there is no image, so keep it short |
 | `placeholder` | No | Boolean | `true` marks sample or unchecked content, which the site labels clearly |
 | `draft` | No | Boolean | `true` means validated but not published |
 | `generator` | No | `{name, model?}` | What wrote the post; shown at the end of it |
@@ -213,7 +211,6 @@ The body starts here.
 | `url` | Yes | Main page of the original, `http(s)`, without tracking parameters |
 | `title` | Yes | Original title. Leave out for `x` |
 | `authors` | Yes | Authors or publishers in order, at least one. Leave out for `x` |
-| `published` | Recommended | Date the first version was made public, `YYYY-MM-DD`. The today, this week and this month filters and freshness go by it. Without it the validator warns and `date` is used |
 | `updated` | No | Date of the latest version, `YYYY-MM-DD` |
 | `version` | No | Latest version as an integer, such as `7` for arXiv `v7` |
 | `license` | No | Address of the original's licence, such as `https://creativecommons.org/licenses/by/4.0/`. |
@@ -227,7 +224,7 @@ The body starts here.
 | `affiliations` | No | List of institutions |
 | `pdf` / `code` / `project` | No | Related links, `http(s)` |
 
-`channel` values: `llm`, `agent`, `multimodal`, `vision`, `generation`, `rl`, `robotics`, `audio`, `systems`, `theory`, `science`, `other`.
+`area` values: `llm`, `agent`, `multimodal`, `vision`, `generation`, `rl`, `robotics`, `audio`, `systems`, `theory`, `science`, `other`.
 
 Unknown fields are ignored, so the engine can add its own.
 
@@ -239,7 +236,7 @@ Unknown fields are ignored, so the engine can add its own.
 - **Raw HTML is not supported** and is shown as text. Write-ups are generated from outside content, and this prevents injection.
 - An image alone in a paragraph becomes a figure captioned with its alt text: `![Caption](figs/method.png)`.
 - The body may be empty. The site then shows the paper's details and says the write-up is not ready, which suits papers that failed checking.
-- Suggested structure: In one sentence, Why it matters, How it works, Results, Limits.
+- There are no required sections. Whoever writes the post decides the structure.
 
 ## Images and assets
 
@@ -266,7 +263,7 @@ Unknown fields are ignored, so the engine can add its own.
 ```
 
 - `quality` and `heat` run from 0 to 1.
-- `vector` is a base64 int8 array: normalise the vector, then multiply by 127. Vectors from different models cannot be compared, so the site uses only those whose `model` matches the newest file that has one. Without vectors, recommendations use channels and tags.
+- `vector` is a base64 int8 array: normalise the vector, then multiply by 127. Vectors from different models cannot be compared, so the site uses only those whose `model` matches the newest file that has one. Without vectors, recommendations use areas and tags.
 
 ## Validation
 

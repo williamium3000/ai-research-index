@@ -11,8 +11,7 @@ export interface Manifest {
 /** Fields a translation can replace. */
 interface CardText {
   title: string;
-  summary: string;
-  text?: string;
+  tldr: string;
   cover?: { src: string; width?: number; height?: number };
   tags?: string[];
 }
@@ -29,16 +28,16 @@ export interface Card extends CardText {
 }
 export interface Post {
   title: string;
-  summary: string;
+  tldr: string;
+  abstract?: string;
   date: string;
   type: string;
-  channel?: string;
+  area?: string;
   tags?: string[];
   placeholder?: boolean;
   lang?: string;
-  highlights?: string[];
   images: { src: string; caption?: string; from?: string; license?: string; width?: number; height?: number }[];
-  source: { platform: string; id: string; url: string; title: string; authors: string[]; published?: string; updated?: string; version?: number; license?: string };
+  source: { platform: string; id: string; url: string; title: string; authors: string[]; updated?: string; version?: number; license?: string };
   paper?: { venue?: string; affiliations?: string[]; pdf?: string; code?: string; project?: string };
   generator?: { name: string; model?: string };
   body: string;
@@ -77,8 +76,8 @@ export async function loadRank(day: string): Promise<RankItem[]> {
   const hit = rankCache.get(day);
   if (hit) return hit;
   const { tags, items } = await json<{ tags: string[]; items: Row[] }>(`data/rank/${day}.json`);
-  const list = items.map(([slug, type, channel, t, quality, heat, minute, vector]) => ({
-    slug, day, type, channel, tags: t.map((i) => tags[i]), quality, heat, minute,
+  const list = items.map(([slug, type, area, t, quality, heat, minute, vector]) => ({
+    slug, day, type, area, tags: t.map((i) => tags[i]), quality, heat, minute,
     vector: vector ? Int8Array.from(atob(vector), (c) => (c.charCodeAt(0) << 24) >> 24) : undefined,
   }));
   rankCache.set(day, list);

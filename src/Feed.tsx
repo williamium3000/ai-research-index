@@ -17,14 +17,14 @@ export function coverRatio(card: Card, lang: Lang): number {
 }
 export const postHref = (slug: string) => `?p=${encodeURIComponent(slug)}`;
 
-const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
-export function TextCover({ text, channel }: { text: string; channel: string }) {
-  const { channel: name } = useI18n();
+export const CJK = /[\u3000-\u9fff\uff00-\uffef]/;
+export function TextCover({ text, area }: { text: string; area: string }) {
+  const { area: name } = useI18n();
   const width = [...text].reduce((n, c) => n + (CJK.test(c) ? 2 : 1), 0);
   return (
-    <div className="text-cover" data-channel={channel}>
-      <span className="text-cover-channel">{name(channel)}</span>
-      <p data-size={width > 70 ? 's' : width > 36 ? 'm' : 'l'}>
+    <div className="text-cover" data-area={area}>
+      <span className="text-cover-area">{name(area)}</span>
+      <p data-size={width > 110 ? 'xs' : width > 70 ? 's' : width > 36 ? 'm' : 'l'}>
         {/* Chinese has no spaces, so prefer line breaks after punctuation */}
         {CJK.test(text) ? text.split(/(?<=[\uff0c\u3002\uff1b\uff1a\u3001\uff01\uff1f])/).map((part, i) => <span key={i}>{part}</span>) : text}
       </p>
@@ -52,7 +52,7 @@ const CardView = memo(function CardView({ item, liked, onOpen, watch }: { item: 
           {src && !broken ? (
             <img src={mediaUrl(src, item.slug)} data-whole={!text.cover!.width || text.cover!.width > text.cover!.height! || undefined} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
           ) : (
-            <TextCover text={text.text ?? text.title} channel={item.channel} />
+            <TextCover text={text.tldr} area={item.area} />
           )}
           {card.placeholder && <span className="badge">{t('sample')}</span>}
         </div>

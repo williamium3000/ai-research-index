@@ -6,7 +6,7 @@ export interface RankItem {
   slug: string;
   day: string; // the shard it is loaded from, see data.ts
   type: string;
-  channel: string;
+  area: string;
   tags: string[];
   quality: number;
   heat: number;
@@ -16,8 +16,8 @@ export interface RankItem {
 
 export interface Profile {
   v: 1;
-  interests: string[]; // channels the reader picked
-  channels: Record<string, number>;
+  interests: string[]; // areas the reader picked
+  areas: Record<string, number>;
   tags: Record<string, number>;
   vector: number[];
   vectorWeight: number;
@@ -38,7 +38,7 @@ const RECENT = 6;
 export const emptyProfile = (now: number): Profile => ({
   v: 1,
   interests: [],
-  channels: {},
+  areas: {},
   tags: {},
   vector: [],
   vectorWeight: 0,
@@ -46,13 +46,13 @@ export const emptyProfile = (now: number): Profile => ({
 });
 
 /** Records one action. Pass direction = -1 to undo it. */
-export function learn(p: Profile, item: Pick<RankItem, 'channel' | 'tags' | 'vector'>, signal: Signal, now: number, direction: 1 | -1 = 1): Profile {
+export function learn(p: Profile, item: Pick<RankItem, 'area' | 'tags' | 'vector'>, signal: Signal, now: number, direction: 1 | -1 = 1): Profile {
   const decay = 2 ** (-Math.max(0, now - p.updated) / HALF_LIFE);
   const w = SIGNALS[signal] * direction;
-  const next: Profile = { ...p, channels: {}, tags: {}, updated: now, vectorWeight: p.vectorWeight * decay };
-  for (const key of ['channels', 'tags'] as const)
+  const next: Profile = { ...p, areas: {}, tags: {}, updated: now, vectorWeight: p.vectorWeight * decay };
+  for (const key of ['areas', 'tags'] as const)
     for (const [k, v] of Object.entries(p[key])) if (Math.abs(v * decay) > 0.05) next[key][k] = v * decay;
-  next.channels[item.channel] = (next.channels[item.channel] ?? 0) + w;
+  next.areas[item.area] = (next.areas[item.area] ?? 0) + w;
   for (const t of item.tags) next.tags[t] = (next.tags[t] ?? 0) + w;
   next.vector = p.vector.map((x) => x * decay);
   if (item.vector) {
@@ -65,11 +65,11 @@ export function learn(p: Profile, item: Pick<RankItem, 'channel' | 'tags' | 'vec
 
 /** Interest from -1 to 1; 0 with no history. */
 export function interest(p: Profile, item: RankItem, profileNorm = norm(p.vector)): number {
-  const chosen = p.interests.length ? (p.interests.includes(item.channel) ? 0.8 : -0.4) : 0;
-  const channel = Math.tanh((p.channels[item.channel] ?? 0) / 10 + chosen);
+  const chosen = p.interests.length ? (p.interests.includes(item.area) ? 0.8 : -0.4) : 0;
+  const area = Math.tanh((p.areas[item.area] ?? 0) / 10 + chosen);
   let sum = 0;
   for (const t of item.tags) sum += p.tags[t] ?? 0;
-  const topical = Math.max(-1, Math.min(1, 0.7 * channel + 0.6 * Math.tanh(sum / 5)));
+  const topical = Math.max(-1, Math.min(1, 0.7 * area + 0.6 * Math.tanh(sum / 5)));
   if (!item.vector || item.vector.length !== p.vector.length || !profileNorm) return topical;
   // The more actions, the more the vector counts.
   const trust = 0.6 * Math.tanh(p.vectorWeight / 8);
@@ -113,11 +113,11 @@ export function score(p: Profile, items: RankItem[], opts: { newest: number; day
     .sort((a, b) => b.score - a.score || (a.item.slug < b.item.slug ? -1 : 1));
 }
 
-const topic = (it: RankItem) => it.tags[0] ?? it.channel;
+const topic = (it: RankItem) => it.tags[0] ?? it.area;
 
 function similarity(a: RankItem, b: RankItem): number {
   const shared = a.tags.filter((t) => b.tags.includes(t)).length;
-  const s = (a.channel === b.channel ? 0.35 : 0) + Math.min(0.65, shared * 0.35);
+  const s = (a.area === b.area ? 0.35 : 0) + Math.min(0.65, shared * 0.35);
   return a.vector && b.vector && a.vector.length === b.vector.length ? Math.max(s, cosine(a.vector, b.vector)) : s;
 }
 

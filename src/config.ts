@@ -1,8 +1,8 @@
-import channels from '../shared/channels.json';
+import areas from '../shared/areas.json';
 
 export const SITE = 'AI Research Index';
 export const REPO = 'https://github.com/williamium3000/ai-research-index';
-export const CHANNELS: string[] = channels;
+export const AREAS: string[] = areas;
 
 export const RANGES = [
   { id: 'day', days: 1 },

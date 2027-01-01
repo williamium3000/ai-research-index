@@ -16,7 +16,7 @@ const decode = (s: string) => {
 const md = new MarkdownIt({ html: false, linkify: true, breaks: false });
 const tex = (src: string, displayMode: boolean) => katex.renderToString(src, { displayMode, throwOnError: false, trust: false, maxExpand: 500, maxSize: 20 });
 
-md.inline.ruler.after('escape', 'math', (state, silent) => {
+const inlineMath: Parameters<typeof md.inline.ruler.push>[1] = (state, silent) => {
   const { src, pos } = state;
   if (src[pos] !== '$') return false;
   const display = src[pos + 1] === '$';
@@ -34,7 +34,8 @@ md.inline.ruler.after('escape', 'math', (state, silent) => {
   }
   state.pos = end + (display ? 2 : 1);
   return true;
-});
+};
+md.inline.ruler.after('escape', 'math', inlineMath);
 
 md.block.ruler.before(
   'paragraph',
@@ -103,5 +104,11 @@ md.renderer.rules.paragraph_close = (tokens, i, opts, env, self) => {
   (env as unknown as Env).figure = false;
   return figure ? '' : self.renderToken(tokens, i, opts);
 };
+
+// Abstracts are the original's own words: only maths is rendered, and everything else is shown as written.
+const plain = new MarkdownIt('zero');
+plain.inline.ruler.after('escape', 'math', inlineMath);
+plain.renderer.rules.math = md.renderer.rules.math;
+export const renderPlain = (text: string) => plain.render(text);
 
 export const render = (body: string, slug: string) => md.render(body, { slug, figure: false });

@@ -9,8 +9,8 @@ const fm = (over = '', source = '') => `---
 schema: 1
 type: paper
 title: Title
-summary: Summary
-date: 2026-12-31T09:00:00+08:00
+tldr: Summary
+date: 2024-12-02
 ${over}
 source:
   platform: arxiv
@@ -18,7 +18,6 @@ source:
   url: https://arxiv.org/abs/2412.01230
   title: T
   authors: [A]
-  published: 2024-12-02
 ${source}
 ---
 Body
@@ -47,10 +46,13 @@ test('rejects common mistakes', () => {
     [fm().replace('"2412.01230"', '2412.01230'), /must be quoted/],
     [fm().replace('title: Title', ''), /missing title/],
     [fm().replace('id: "2412.01230"', 'id: "2412.01230v2"'), /must not include the arXiv version/],
-    [fm().replace('published: 2024', 'published: 2099'), /later than date/],
+    [fm().replace('2024-12-02', '2024-12-02T09:00:00Z'), /date must be/],
+    [fm().replace('2024-12-02', '2999-01-01'), /in the future/],
+    [fm().replace('tldr: Summary', ''), /missing tldr/],
+    [fm('abstract: [a]'), /abstract must be/],
     [fm('', '  version: v2'), /version must be/],
     [fm('', '  updated: soon'), /updated must be/],
-    [fm().replace('2026-12-31T', '2026-02-31T'), /date must be/],
+    [fm().replace('2024-12-02', '2024-02-31'), /date must be/],
     [fm('cover: ../x.png'), /outside the folder/],
     [fm('cover: a.png'), /not found/],
     [fm('cover: "javascript:alert(1)//.png"'), /is not a relative path/],
@@ -76,12 +78,6 @@ test('one bad post does not affect the others', () => {
   const r = loadPosts(repo({ [MD]: fm(), 'posts/arxiv-1/index.md': 'bad' }));
   assert.equal(r.posts.length, 1);
   assert.equal(r.problems.length, 1);
-});
-
-test('falls back to the indexing date without a public date', () => {
-  const r = loadPosts(repo({ [MD]: fm().replace('  published: 2024-12-02\n', '') }));
-  assert.equal(r.posts[0].day, '2026-12-31');
-  assert.equal(r.problems[0].level, 'warning');
 });
 
 test('rejects the old layout with date folders', () => {
@@ -122,7 +118,7 @@ test('skips file checks when images are in object storage', () => {
 });
 
 test('reads translations and keeps English when one is bad', () => {
-  const zh = '---\ntitle: T2\nsummary: S2\n---\nBody 2\n';
+  const zh = '---\ntitle: T2\ntldr: S2\n---\nBody 2\n';
   const file = MD.replace('.md', '.zh.md');
   const good = loadPosts(repo({ [MD]: fm(), [file]: zh }));
   assert.deepEqual(good.problems, []);
