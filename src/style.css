@@ -96,6 +96,21 @@ main { margin-left: var(--side); padding: 4px 24px 40px; max-width: 1560px; }
 .save[aria-pressed=true] { color: light-dark(#b87400, #ffc14d); }
 .feed-end { padding: 32px 16px; text-align: center; color: var(--muted); font-size: 14px; min-height: 90px; }
 
+/* Search results without a write-up */
+.papers { max-width: 860px; margin: 28px 4px 60px; }
+.papers h2 { font-size: 18px; }
+.papers > p { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.papers ul { margin-top: 10px; }
+.papers li { border-top: 1px solid var(--line); }
+.papers summary { display: grid; gap: 4px; padding: 14px 0; cursor: pointer; line-height: 1.45; list-style: none; }
+.papers summary::-webkit-details-marker { display: none; }
+.papers summary:hover strong { color: var(--red); }
+.papers summary strong { font-size: 16px; font-weight: 600; }
+.papers summary > span { font-size: 13px; color: var(--muted); }
+.papers .tex p { display: inline; }
+.paper-body { padding-bottom: 20px; line-height: 1.7; font-size: 15px; overflow-wrap: anywhere; }
+.papers-more { padding: 16px 0; text-align: center; font-size: 14px; border-top: 1px solid var(--line); }
+
 /* Text covers: one colour per area */
 .text-cover { --c: #dfe9ff; --t: #16305f; height: 100%; container-type: inline-size; background: var(--c); color: var(--t); display: flex; flex-direction: column; justify-content: center; padding: 11% 9%; }
 .text-cover p { font-size: 11.5cqi; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; }

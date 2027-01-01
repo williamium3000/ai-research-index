@@ -3,17 +3,20 @@
 //   data/ids.json            every id and alias, mapped to its folder; for whoever adds posts
 //   data/rank/<shard>.json   ranking data; small, loaded first
 //   data/cards/<shard>.json  card data
+//   data/papers/<day>.json    papers without a post that were indexed that day, for search
+//   data/abstracts/<day>/<n>.json   their abstracts, a few per file, loaded when opened
 //   content/<slug>.json      post in English, loaded when opened
 //   content/<slug>.zh.json   the same post translated, when it exists
 //   content/<alias>.json     { alias: <slug> }, so links to an alias open the post
 //   content/<slug>/...       local images and videos
 // A shard is one public day (YYYY-MM-DD) for the newest days and one month (YYYY-MM) before that,
 // so indexing old papers does not create a file for every day in history.
-// Environment: POSTS_DIR, CONTENT_BASE, MEDIA_BASE (see README)
+// Environment: POSTS_DIR, PAPERS_DIR (checkout of the index branch), CONTENT_BASE, MEDIA_BASE (see README)
 import fs from 'node:fs';
 import path from 'node:path';
 import { imageSize } from 'image-size';
 import { pathToFileURL } from 'node:url';
+import { loadPapers } from './lib/papers.mjs';
 
 const root = process.env.POSTS_DIR || '.posts';
 // The format and its validator belong to the posts branch, so the site never has rules of its own.
@@ -139,8 +142,17 @@ for (const day of days) {
   write(`data/cards/${day}.json`, cards);
 }
 write('data/ids.json', ids);
+// Papers in the index that have no post yet. A draft is not on the site, so its paper still counts as unwritten.
+const written = new Set(live.flatMap((p) => [p.slug, ...(p.data.source.aliases ?? [])].map((id) => id.toLowerCase())));
+const papers = loadPapers(process.env.PAPERS_DIR || '.index', written);
+problems.push(...papers.problems);
+for (const { day, rows, chunks } of papers.days) {
+  write(`data/papers/${day}.json`, rows);
+  chunks.forEach((c, n) => write(`data/abstracts/${day}/${n}.json`, c));
+}
 write('data/manifest.json', {
   days: days.map((d) => [d, byDay.get(d).length]),
+  papers: papers.days.map((d) => d.day),
   contentBase,
   mediaBase,
 });
@@ -152,5 +164,5 @@ for (const lang of ['en', 'zh']) {
 if (bytes > PAGES_WARN)
   problems.push({ file: out, level: 'warning', message: `the site is ${(bytes / 1e6).toFixed(0)} MB, past half of the 1 GB GitHub Pages limit; plan where to move images and videos (MEDIA_BASE)` });
 printProblems(problems);
-const total = `${live.length} posts, ${(bytes / 1e6).toFixed(1)} MB of the 1,000 MB GitHub Pages limit (${((bytes / PAGES_LIMIT) * 100).toFixed(1)}%)`;
+const total = `${live.length} posts, ${papers.days.reduce((n, d) => n + d.rows.length, 0)} papers without a post, ${(bytes / 1e6).toFixed(1)} MB of the 1,000 MB GitHub Pages limit (${((bytes / PAGES_LIMIT) * 100).toFixed(1)}%)`;
 console.log(process.env.GITHUB_ACTIONS === 'true' ? `::notice title=Site size::${total}` : total);

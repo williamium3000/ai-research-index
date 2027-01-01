@@ -11,7 +11,7 @@
   "found": "{n} found", "paperCount": "{n} papers", "onePaper": "1 paper",
   "savedOrLiked": "Saved or liked", "liked": "Liked", "deviceOnly": "Kept on this device only",
   "noSaved": "Nothing saved yet. Open a paper and choose Save to keep it here.", "noLiked": "No liked papers yet.",
-  "noResults": "No results for \"{q}\".", "searchAll": "Search all papers", "showAll": "Show all papers", "noPapers": "No papers in this range yet.",
+  "noResults": "No results for \"{q}\".", "unwritten": "Not written up yet", "unwrittenNote": "These papers have no write-up yet. Open one to read its original abstract.", "readOriginal": "Read the original", "showMore": "Show more ({n} left)", "searchOlder": "Searched back to {date}. Search older papers", "searchAll": "Search all papers", "showAll": "Show all papers", "noPapers": "No papers in this range yet.",
   "loading": "Loading…", "loadFailed": "Could not load. Check your connection.", "retry": "Retry", "end": "You have reached the end",
   "undo": "Undo", "gone": "This post does not exist or has been moved",
   "sample": "Sample", "like": "Like", "unlike": "Unlike", "save": "Save", "share": "Share", "hide": "Not for me",

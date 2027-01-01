@@ -10,6 +10,7 @@ Recommendations run entirely in the browser. Likes, saves and interests stay on 
 | --- | --- |
 | `main` | Site code (React + Vite) |
 | `posts` | The post database: one folder per write-up, plus the post format and its validator |
+| `index` | Every new AI paper, written up or not, one file per day |
 
 See [post-format.md](https://github.com/williamium3000/ai-research-index/blob/posts/format/post-format.md) for how to write a post. The site has an English and a Chinese version. Chinese appears only in translations: `src/locales/zh.json` for the interface and `*.zh.md` files for posts. Everything else is in English.
 
@@ -19,7 +20,7 @@ Requires Node 22.18 or later.
 
 ```bash
 npm ci
-npm run posts     # check out the posts branch into .posts/
+npm run posts     # check out the posts and index branches into .posts/ and .index/
 npm run dev
 ```
 
@@ -35,6 +36,8 @@ Other commands: `npm test`, `npm run build`, `node .posts/format/validate.mjs .p
 
 A shard is the day papers were first made public, or a month for older papers. Time filters go by that date, not by when a paper was indexed. The "All" range loads the ranking data of every shard.
 
+The feed shows only papers with a write-up. Search also covers the `index` branch: it loads titles and authors by day (`data/papers/<day>.json`), newest month first, and an abstract (`data/abstracts/<day>/<n>.json`) when a result is opened. A paper that has a post is left out of these files, so search shows the post instead.
+
 The recommender is in [`src/rec.ts`](src/rec.ts):
 
 - **Score**: interest 45%, quality 20%, freshness 20%, heat 15%. Interest comes from the topics a reader picks, plus opens, long reads, likes, saves and "Not for me", with a 30-day half-life.
@@ -43,7 +46,7 @@ The recommender is in [`src/rec.ts`](src/rec.ts):
 
 ## Deployment
 
-A push to `main` or `posts` republishes the site to GitHub Pages. Before the first deploy, set Source to **GitHub Actions** in Settings → Pages.
+A push to `main` or `posts` republishes the site to GitHub Pages. A push to `index` does not; a build every six hours picks up its new papers. Before the first deploy, set Source to **GitHub Actions** in Settings → Pages.
 
 GitHub Pages sites are limited to 1 GB. Every build reports the total and warns from 500 MB. As content grows, images, videos and bodies can move to object storage. Set these under Settings → Secrets and variables → Actions → Variables:
 

@@ -11,7 +11,7 @@
   "found": "找到 {n} 篇", "paperCount": "{n} 篇", "onePaper": "1 篇",
   "savedOrLiked": "收藏类型", "liked": "点赞", "deviceOnly": "只保存在这台设备上",
   "noSaved": "还没有收藏。打开一篇论文，点“收藏”就会出现在这里。", "noLiked": "还没有点赞的论文。",
-  "noResults": "没有找到“{q}”。", "searchAll": "搜索全部论文", "showAll": "看全部论文", "noPapers": "这个范围内还没有论文。",
+  "noResults": "没有找到“{q}”。", "unwritten": "还没写解读的论文", "unwrittenNote": "这些论文还没有解读，点开可以看英文原文摘要。", "readOriginal": "看原文", "showMore": "显示更多（还有 {n} 篇）", "searchOlder": "已搜索到 {date}，继续搜索更早的论文", "searchAll": "搜索全部论文", "showAll": "看全部论文", "noPapers": "这个范围内还没有论文。",
   "loading": "正在加载…", "loadFailed": "加载失败，请检查网络。", "retry": "重试", "end": "已经到底了",
   "undo": "撤销", "gone": "这篇解读不存在，或已被移走",
   "sample": "示例", "like": "点赞", "unlike": "取消点赞", "save": "收藏", "share": "分享", "hide": "不感兴趣",

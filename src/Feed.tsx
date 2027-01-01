@@ -84,7 +84,7 @@ function useColumns(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** Restarts whenever source changes. source is a generator, so ranking only runs as far as the reader scrolls. */
-export function Feed({ source, onOpen, track, empty }: { source: () => Iterator<RankItem>; onOpen: (i: RankItem) => void; track?: boolean; empty: React.ReactNode }) {
+export function Feed({ source, onOpen, track, empty, quiet }: { source: () => Iterator<RankItem>; onOpen: (i: RankItem) => void; track?: boolean; empty: React.ReactNode; quiet?: boolean }) {
   const { t, lang } = useI18n();
   const { likes, hidden } = useStore();
   const [items, setItems] = useState<RankItem[]>([]);
@@ -194,14 +194,14 @@ export function Feed({ source, onOpen, track, empty }: { source: () => Iterator<
           </div>
         ))}
       </div>
-      <div ref={sentinel} className="feed-end" role="status">
+      <div ref={sentinel} className={quiet && status === 'done' ? undefined : 'feed-end'} role="status">
         {status === 'loading' && t('loading')}
         {status === 'error' && (
           <>
             {t('loadFailed')}<button className="link" onClick={() => void more(run.current)}>{t('retry')}</button>
           </>
         )}
-        {status === 'done' && (items.length ? t('end') : empty)}
+        {status === 'done' && !quiet && (items.length ? t('end') : empty)}
       </div>
     </div>
   );

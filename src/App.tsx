@@ -3,6 +3,8 @@ import { AREAS, RANGES, REPO, SITE, type RangeId } from './config.ts';
 import { cardOf, findItem, loadCards, loadManifest, loadRank, type Manifest } from './data.ts';
 import { Detail } from './Detail.tsx';
 import { Feed, postHref } from './Feed.tsx';
+import { Papers } from './Papers.tsx';
+import { words } from './search.ts';
 import { LANGS, LOCALES, setLang, useI18n } from './i18n.ts';
 import { Icon } from './icons.tsx';
 import { recommend, type RankItem } from './rec.ts';
@@ -34,7 +36,7 @@ const remember = (key: string, v: string) => {
   try { localStorage.setItem(key, v); } catch { /* private mode */ }
 };
 
-function matches(item: RankItem, words: string[]): number {
+function matches(item: RankItem, terms: string[]): number {
   const c = cardOf(item.slug);
   if (!c) return 0;
   // Match every language the card has, whichever one is on screen.
@@ -43,7 +45,7 @@ function matches(item: RankItem, words: string[]): number {
   const strong = [c.source, ...names, ...item.tags, ...texts.flatMap((x) => [x.title, ...(x.tags ?? [])])].join('\n').toLowerCase();
   const weak = `${texts.map((x) => x.tldr).join('\n')}\n${c.authors.join('\n')}\n${c.venue ?? ''}\n${item.slug}`.toLowerCase();
   let score = 0;
-  for (const w of words) {
+  for (const w of terms) {
     if (strong.includes(w)) score += 2;
     else if (weak.includes(w)) score += 1;
     else return 0;
@@ -118,16 +120,22 @@ export function App() {
   // Ranges go by when a paper was first made public. They end today, or on the newest day with papers
   // if that is at most GRACE days old, so weekends and mornings before today's batch are not empty.
   const today = localToday();
-  const newestDay = manifest?.days[0]?.[0] ?? '';
+  // Search also covers the index, which can be newer than the newest post.
+  const newestDay = [manifest?.days[0]?.[0] ?? '', (route.q && manifest?.papers[0]) || ''].sort()[1];
   const end = newestDay >= daysBefore(today, GRACE) ? newestDay : today;
-  const inRange = useCallback((id: RangeId) => {
-    const all = manifest?.days.map((d) => d[0]) ?? [];
+  const startOf = useCallback((id: RangeId) => {
     const { days: n } = RANGES.find((r) => r.id === id)!;
-    return n === Infinity ? all : all.filter((d) => d >= daysBefore(end, n - 1));
-  }, [manifest, end]);
+    return n === Infinity ? '' : daysBefore(end, n - 1);
+  }, [end]);
+  const inRange = useCallback((id: RangeId) => manifest?.days.map((d) => d[0]).filter((d) => d >= startOf(id)) ?? [], [manifest, startOf]);
   // Until the reader picks a range, an empty one gives way to every paper.
   const range = picked ?? (inRange(remembered).length ? remembered : 'all');
   const days = useMemo(() => inRange(range), [inRange, range]);
+  const from = startOf(range);
+  const paperDays = useMemo(() => manifest?.papers.filter((d) => d >= from) ?? [], [manifest, from]);
+  const [unwritten, setUnwritten] = useState<number | null>(null); // papers found in the index; null while searching
+  // Areas are only known for posts, so a search narrowed to one area leaves the index out.
+  const searchIndex = route.view === 'home' && route.q !== '' && area === 'all' && paperDays.length > 0;
 
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -223,10 +231,10 @@ export function App() {
     if (!route.q || !items) return;
     let live = true;
     setFound(null);
-    const words = route.q.toLowerCase().split(/[\s#]+/).filter(Boolean);
+    const terms = words(route.q);
     loadCards(days).then(() => {
       if (!live) return;
-      const hits = inArea.map((item) => ({ item, s: matches(item, words) })).filter((h) => h.s > 0);
+      const hits = inArea.map((item) => ({ item, s: matches(item, terms) })).filter((h) => h.s > 0);
       setFound(hits.sort((a, b) => b.s - a.s || b.item.minute - a.item.minute).map((h) => h.item));
     }, () => live && setFailed(true));
     return () => void (live = false);
@@ -288,7 +296,7 @@ export function App() {
                   <button aria-pressed={sort === 'new'} onClick={() => { setSort('new'); remember('ari:sort', 'new'); }}>{t('newest')}</button>
                 </div>
               )}
-              <span className="total">{items && (route.q ? found && t('found', { n: found.length.toLocaleString() }) : (inArea.length === 1 ? t('onePaper') : t('paperCount', { n: inArea.length.toLocaleString() })))}</span>
+              <span className="total">{items && (route.q ? found && (!searchIndex || unwritten !== null) && t('found', { n: (found.length + (searchIndex ? unwritten! : 0)).toLocaleString() }) : (inArea.length === 1 ? t('onePaper') : t('paperCount', { n: inArea.length.toLocaleString() })))}</span>
               {!route.q && sort === 'rec' && <button className="refresh" onClick={refresh}><Icon name="refresh" />{t('refresh')}</button>}
             </div>
           </>
@@ -309,6 +317,7 @@ export function App() {
             source={source}
             onOpen={open}
             track={route.view === 'home' && !route.q}
+            quiet={searchIndex && unwritten !== 0}
             empty={
               route.view === 'saved' ? t(tab === 'saves' ? 'noSaved' : 'noLiked')
               : route.q ? <>{t('noResults', { q: route.q })}{range !== 'all' && <button className="link" onClick={() => setPicked('all')}>{t('searchAll')}</button>}</>
@@ -318,6 +327,7 @@ export function App() {
         ) : (
           <div className="feed-end" role="status">{t('loading')}</div>
         )}
+        {searchIndex && ready && <Papers key={`${route.q}|${range}`} q={route.q} days={paperDays} from={from} onCount={setUnwritten} />}
       </main>
       <nav className="bottom" aria-label={t('main')}>{sideLinks}</nav>
       {opened && <Detail item={opened} pool={items ?? []} onClose={close} onOpen={open} onTag={search} toast={toast} />}

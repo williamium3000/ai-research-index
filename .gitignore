@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .posts/
+.index/
 public/data/
 public/content/
 *.log

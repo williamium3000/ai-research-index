@@ -2,9 +2,11 @@
 // A shard is a public day (YYYY-MM-DD) or, for older papers, a month (YYYY-MM).
 import type { Lang } from './i18n.ts';
 import type { RankItem } from './rec.ts';
+import { toPaper, type Paper, type PaperRow } from './search.ts';
 
 export interface Manifest {
   days: [string, number][];
+  papers: string[]; // days of the index, newest first
   contentBase: string;
   mediaBase: string;
 }
@@ -107,6 +109,14 @@ export async function loadCards(days: Iterable<string>): Promise<void> {
       for (const c of await json<Omit<Card, 'day'>[]>(`data/cards/${day}.json`)) if (!cards.has(c.slug)) cards.set(c.slug, { ...c, day });
     }),
   );
+}
+
+/** Papers without a post that were indexed that day. */
+export const loadPapers = async (day: string): Promise<Paper[]> => (await json<PaperRow[]>(`data/papers/${day}.json`)).map((r) => toPaper(day, r));
+export async function loadAbstract(p: Paper): Promise<string> {
+  const text = (await json<Record<string, string>>(`data/abstracts/${p.day}/${p.chunk}.json`))[p.id];
+  if (text === undefined) throw new Error(`no abstract for ${p.id}`);
+  return text;
 }
 
 /** Loads the reader's language when the post has it, otherwise English. */
