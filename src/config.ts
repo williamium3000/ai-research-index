@@ -1,8 +1,8 @@
-import areas from '../shared/areas.json';
+import en from './locales/en.json';
 
 export const SITE = 'AI Research Index';
 export const REPO = 'https://github.com/williamium3000/ai-research-index';
-export const AREAS: string[] = areas;
+export const AREAS = Object.keys(en.areaNames); // build-index warns when the post format has an area without a name here
 
 export const RANGES = [
   { id: 'day', days: 1 },

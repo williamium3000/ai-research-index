@@ -9,9 +9,9 @@ Recommendations run entirely in the browser. Likes, saves and interests stay on 
 | Branch | Contents |
 | --- | --- |
 | `main` | Site code (React + Vite) |
-| `posts` | The post database: one folder per write-up |
+| `posts` | The post database: one folder per write-up, plus the post format and its validator |
 
-See [docs/post-format.md](docs/post-format.md) for how to write a post. The site has an English and a Chinese version. Chinese appears only in translations: `src/locales/zh.json` for the interface and `*.zh.md` files for posts. Everything else is in English.
+See [post-format.md](https://github.com/williamium3000/ai-research-index/blob/posts/format/post-format.md) for how to write a post. The site has an English and a Chinese version. Chinese appears only in translations: `src/locales/zh.json` for the interface and `*.zh.md` files for posts. Everything else is in English.
 
 ## Run locally
 
@@ -23,11 +23,11 @@ npm run posts     # check out the posts branch into .posts/
 npm run dev
 ```
 
-Other commands: `npm test`, `npm run build`, `npm run validate -- .posts`, `npm run -s ids -- .posts`.
+Other commands: `npm test`, `npm run build`, `node .posts/format/validate.mjs .posts`.
 
 ## How it works
 
-`scripts/build-index.mjs` turns the `posts` branch into JSON, which the site reads in three steps:
+`scripts/build-index.mjs` turns the `posts` branch into JSON, using the validator in that branch's `format/` folder. The site reads it in three steps:
 
 1. **Ranking data** (`data/rank/<shard>.json`): loaded first, and used to rank every paper in the chosen time range.
 2. **Cards** (`data/cards/<shard>.json`): loaded as the reader scrolls.

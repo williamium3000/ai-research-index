@@ -13,10 +13,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { imageSize } from 'image-size';
-import { probeMp4 } from './lib/mp4.mjs';
-import { bodyImages, loadPosts, loadSignals, printProblems } from './lib/posts.mjs';
+import { pathToFileURL } from 'node:url';
 
 const root = process.env.POSTS_DIR || '.posts';
+// The format and its validator belong to the posts branch, so the site never has rules of its own.
+const format = (file) => pathToFileURL(path.resolve(root, 'format', file)).href;
+const { AREAS, bodyImages, loadPosts, loadSignals, printProblems } = await import(format('lib/posts.mjs'));
+const { probeMp4 } = await import(format('lib/mp4.mjs'));
 const out = process.env.INDEX_OUT || 'public';
 const contentBase = process.env.CONTENT_BASE || '';
 const mediaBase = process.env.MEDIA_BASE || '';
@@ -142,6 +145,10 @@ write('data/manifest.json', {
   mediaBase,
 });
 
+for (const lang of ['en', 'zh']) {
+  const { areaNames } = JSON.parse(fs.readFileSync(new URL(`../src/locales/${lang}.json`, import.meta.url), 'utf8'));
+  for (const a of AREAS) if (!areaNames[a]) problems.push({ file: `src/locales/${lang}.json`, level: 'warning', message: `areaNames has no name for ${a}` });
+}
 if (bytes > PAGES_WARN)
   problems.push({ file: out, level: 'warning', message: `the site is ${(bytes / 1e6).toFixed(0)} MB, past half of the 1 GB GitHub Pages limit; plan where to move images and videos (MEDIA_BASE)` });
 printProblems(problems);
